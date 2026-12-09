@@ -165,3 +165,10 @@ and the replication package are served at
 
 with the pages *progress*, *tables* (the paper tables), *chronology* (per stock) and
 *release* (the download of this package with its hashes).
+
+## 11. Version 10 submission documents
+
+The manuscript, condensed point-by-point response and supplementary material
+for version 10 are in [`results/version10/`](results/version10/README.md).
+This document release uses the stored reference results and does not represent
+a new model run. Licensed source-price workbooks are not added by the release.

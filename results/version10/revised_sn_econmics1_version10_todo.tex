@@ -1,0 +1,532 @@
+% Annotated research revision, version 10 (todo copy).
+%
+% Built from the newest annotated manuscript available in the workspace,
+% revised_sn_econmics1_version4_todo.tex; the requested version5_todo source
+% was not present. Scientific results and numerical tables are unchanged.
+% BLUE text  = material added or rewritten in substance during the revision (the marking
+%              of version 3; the language edit of version 4 is not coloured).
+% RED notes  = statements that were corrected in version 4 and decisions left for the
+%              authors.  Blue colour and red notes are absent from the clean file
+%              (\vfive{...} -> its argument; vfiveblock -> its content; \reviewtodo -> nothing).
+% All numerical tables use the leakage-free empirical analysis of 29 November 2026.
+\documentclass[pdflatex,iicol,sn-mathphys-num]{sn-jnl}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,amsmath,amssymb,booktabs,tabularx,array}
+\usepackage{xcolor}
+\usepackage[textsize=small]{todonotes}
+\usepackage{placeins,microtype,xurl}
+\usepackage{enumitem}
+\providecommand{\burl}[1]{\url{#1}}
+\definecolor{reviewred}{RGB}{170,20,25}
+\definecolor{vfiveblue}{RGB}{0,70,170}
+\newcommand{\vfive}[1]{\textcolor{vfiveblue}{#1}}
+\newenvironment{vfiveblock}{\par\color{vfiveblue}}{\par}
+\newcommand{\vfivecolor}{\color{vfiveblue}}
+\newcommand{\reviewtodo}[2]{\todo[inline,color=red!3,linecolor=reviewred,textcolor=reviewred,size=\small]{\textbf{#1.} #2}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\title[Leakage-free forecasts against the random walk]{\vfive{Machine-learning forecasts under market disorder: a leakage-free benchmark against the random walk}}
+\author[1]{\fnm{Kabin} \sur{Kanjamapornkul}}
+\author*[1]{\fnm{Theepakorn} \sur{Jithitikulchai}}\email{theepakorn@econ.tu.ac.th}
+\affil[1]{\orgdiv{Thammasat University Research Unit in Deep Learning and Advanced Econometrics, Faculty of Economics},\orgname{Thammasat University},\orgaddress{\city{Bangkok},\country{Thailand}}}
+\abstract{This study tests whether eleven machine-learning models forecast the next daily closing price of Thai equities more accurately than a random walk when every model receives the same restricted information set and is evaluated under a leakage-free chronological design. We evaluate 39 SET50 stocks and the DAX index over look-back windows of 5, 10 and 30 trading days in the COVID-19 crash and a later calm period. None improves on the random walk: the median model-to-random-walk RMSE ratio is at least one in all 66 model--period--window combinations. Of 2,574 stock-level Diebold--Mariano tests, 1,300 find the fitted model significantly less accurate and none finds it more accurate. The plain conditional GAN (cGAN) is the least accurate model, whereas ridge regression is closest to the benchmark; removing adversarial training improves the generator but does not overturn the null result. A secondary trading simulation, deliberately favourable to the forecasts because it assumes execution at the signal-forming close and unrestricted short sales, produces no positive mean return across the SET50 stocks during the crash and no significantly positive portfolio return after a cost of 10 basis points in the calm period. Forecast errors are concentrated where bounded models must extrapolate beyond the training-price range. The contribution is a reproducible falsification benchmark and diagnostic evidence on why complexity fails to add forecast skill in this sample and restricted information set; the trading simulation is not interpreted as implementable performance.}
+\keywords{Conditional generative adversarial networks, Machine learning, Stock-price forecasting, Forecast evaluation, Diebold--Mariano tests, Random walk, SET50, Thailand}
+\maketitle
+
+\reviewtodo{Version 10}{The title no longer presents the cGAN as the paper's principal contribution. The abstract and introduction frame the paper as a leakage-free falsification benchmark, and the trading analysis is explicitly an upper-bound diagnostic rather than an implementable backtest. Numerical results are unchanged.}
+
+\reviewtodo{Abstract}{The abstract has been shortened and re-anchored around the price-level target, the random-walk benchmark and the leakage-free result. Confirm the journal's word limit and verify the final counts against the generated tables before submission.}
+
+\section{Introduction}\label{sec:intro}
+Research on stock markets in crisis periods pursues three distinct objectives: forecasting a future price, modelling the distribution of possible price paths, and detecting the onset of a crisis. Conditional generative models have been used for probabilistic prediction and for the simulation of crisis regimes \cite{review_con4,review_con5}, and tree-based methods for the classification of crises from financial-market indicators \cite{xg_crash3,xg_crash5}. Evidence on one of these objectives does not carry over to the others. This paper addresses the first. It evaluates price forecasts, and the trading strategies built on them, within a historical crash interval and a later calm period, and it does not attempt to predict when a crash begins.
+
+Generative adversarial networks (GANs) are trained through competition between a generator and a discriminator \cite{goodfellow2014}, and conditional GANs (cGANs) supply auxiliary information to both networks \cite{mirza2014}. Their financial applications include conditional market simulation, carbon-price prediction and decision-aware sequence generation \cite{review_con2,review_con1,review_con3}. Gradient-boosted trees, in the XGBoost, LightGBM and CatBoost implementations \cite{chen2016,ke2017,prokhorenkova2018}, are the main alternative for tabular prediction, and recurrent, attention-based, kernel and linear models complete the set of families compared here. This literature motivates a comparison of generative and boosting models, but it leaves open whether either family has an advantage for Thai stocks during the COVID-19 crash.
+
+We ask three questions. First, do any of eleven machine-learning models forecast the next daily close more accurately than a persistence forecast when all models are evaluated on the same targets? Second, do the forecasts retain economic value under a common price-based trading diagnostic after transaction costs? Third, how do the answers depend on the look-back window, the available sample and the statistical assumptions? To answer these questions, we use look-back windows of 5, 10 and 30 trading days and evaluate the COVID-19 crash separately from a later period of normal market conditions. Our hypothesis is that no model whose information set consists of a single stock's own recent closes forecasts the next close more accurately than the random walk, and that the differences among the models are of the same order as their distance from that benchmark. Forecast accuracy is the primary outcome; the deliberately favourable trading simulation is secondary and is not interpreted as implementable performance. Scale-free error measures make accuracy comparable across securities \cite{hyndman2006}, paired tests of predictive accuracy assess the differences between models \cite{dm1995}, and explicit return accounting underlies the interpretation of risk-adjusted performance \cite{lo2002}.
+
+The empirical analysis consists of a single leakage-free evaluation of 39 SET50 stocks and the DAX index, with eleven trained models, the random walk and buy-and-hold as benchmarks, three look-back windows and two test blocks defined by calendar dates. Every model receives the same information, is trained on the same chronological split and is selected on the same validation block, and the test block is read only once, after training. The revised analysis retains the original empirical question---whether the forecasts outperform persistence and support profitable trading---but corrects the information flow and consequently reverses the earlier answer. Its contribution is threefold. First, it provides an auditable common-target benchmark across six model families. Second, it links forecast failure to the absence of incremental information in the restricted lagged-close design and to the inability of bounded models to extrapolate beyond the training-price range. Third, it uses matched diagnostics to show that adversarial training reduces rather than adds accuracy in the evaluated cGAN. These are deliberately sample-bounded findings, not a new architecture or a general claim that a model family cannot forecast under richer information.
+
+The remainder of the paper is organised as follows. Section~\ref{sec:literature} reviews the related literature, Section~\ref{sec:data} describes the data, and Section~\ref{sec:methods} sets out the models and the evaluation methods. Section~\ref{sec:results} reports the results, Section~\ref{sec:discussion} discusses them and Section~\ref{sec:conclusion} concludes.
+
+\reviewtodo{Introduction}{Two passages at the end of the introduction are new: the preview of the findings and of the two contributions, and the paragraph on the organisation of the paper. Delete either if it is not wanted.}
+
+\section{Literature Review}\label{sec:literature}
+This section reviews the four model families of the original submission (conditional GANs, XGBoost, LightGBM and CatBoost) and identifies, for each study, the prediction target, the conditioning information and the evaluation objective. These distinctions determine what the studies imply for the present paper. An improvement in the generation of synthetic sequences does not by itself yield a profitable trading rule, and results for cross-sectional returns or crisis classification cannot be ranked against the RMSE of daily price-level forecasts.
+
+\subsection{Related work on cGANs in stock prediction}
+A GAN is trained to approximate a distribution and has no unique point forecast \cite{goodfellow2014}; a conditional GAN approximates the distribution given auxiliary information \cite{mirza2014}. A forecasting application therefore has to state when the conditioning information becomes available and how the generated samples are reduced to a point estimate. Lee and Seok \cite{review_con4} use a conditional generator as a probabilistic predictor of five-day NASDAQ-100 futures returns given the returns of the preceding 30 days. Their design motivates the separation of the predictive distribution from the mean or median used as a point forecast. The calibration of the conditional GAN evaluated here is examined in Section~\ref{sec:validation-ablation}.
+
+Several architectures target the temporal structure of financial series. TimeGAN combines adversarial learning with a supervised temporal objective in a learned embedding space \cite{yoon2019}, Quant GANs use temporal convolutional networks to reproduce the dependence structure of financial returns \cite{wiese2020}, and conditional Sig-Wasserstein GANs represent temporal distributions through path-signature features \cite{gan_review4}. These studies are assessed by the realism of the generated sequences and their temporal properties. Accuracy on unobserved targets and profitability after costs are different criteria, and they are the ones applied in this paper.
+
+Applications also differ in what is generated. Coletta et al. \cite{review_con2} embed a conditional market generator in the ABIDES simulator to produce orders that respond to an experimental trading agent, which is a problem of interactive market simulation and not of daily point forecasting. Huang and Zhang \cite{review_con1} forecast carbon prices one, five and ten steps ahead from multi-source information. Their study illustrates the use of observed conditioning variables, although its setting is a carbon market and its information set is richer than the lagged closing prices used here.
+
+Sun et al. \cite{review_con3} introduce DAT-CGAN, which applies a multi-Wasserstein loss to decision-related quantities and uses overlapping block sampling in a multi-period portfolio-choice problem. Huang et al. \cite{review_con5} develop regime-specific Quant GANs that simulate financial returns conditional on class labels obtained from structural-breakpoint segmentation. The first study ties generation to downstream decisions, and the second models historical regimes that are identified after the fact. In neither study is the regime label observable in real time, so it cannot serve as a trading signal in the present setting.
+
+Closest to the objective of this paper, Ghasemieh and Kashef \cite{retro10} combine enhanced Wasserstein GANs with Gramian Angular Fields in a stacking ensemble and report an average annual return of 16.49\% across 20 stocks. That figure cannot be compared with the 31-day SET50 backtest reported below, because the securities, the horizon and the execution assumptions differ. GAN-FD pairs an LSTM generator with a convolutional discriminator and adds forecast-error and direction losses for high-frequency stock prediction \cite{zhou2018}. We take from these studies the practice of evaluating point errors, decision rules and uncertainty separately. The \vfive{feedforward conditional GAN evaluated here} does not implement their mechanisms.
+
+\begin{vfiveblock}
+Two further strands of the literature shape the questions of this paper. The first benchmarks predictive models against a naive forecast. Meese and Rogoff \cite{meese1983} found that structural exchange-rate models did not forecast out of sample more accurately than a random walk, and Welch and Goyal \cite{welch2008} that most predictors of the equity premium did not improve on the historical mean out of sample. Gu, Kelly and Xiu \cite{gu2020} do report out-of-sample gains for trees and neural networks, but for monthly returns predicted from a large set of firm characteristics and macroeconomic variables, a setting far removed from a daily price level whose only input is its own lags. The second strand concerns regime dependence. Hamilton \cite{hamilton1989} treats the regime as an unobserved state of the series, and Rapach, Strauss and Zhou \cite{rapach2010} relate the out-of-sample gains of combined forecasts of the equity premium to the state of the real economy. Together with the regime-specific generative models discussed above \cite{review_con5,retro10}, these studies supply the two standards applied here: a model is credited with forecasting skill only if it beats the naive benchmark on the same targets, and a difference between regimes is reported only for blocks that are defined by calendar dates.
+\end{vfiveblock}
+
+\subsection{Related work on XGBoost in stock market prediction}
+Chen and Guestrin \cite{chen2016} formulate XGBoost as a regularised boosting system with sparsity-aware split finding and efficient computation. We include it as a benchmark because it is a standard method for tabular data, without presuming that it has skill in financial forecasting. Hossain and Kaur \cite{xgboost4} compare XGBoost with LSTM for stock-price prediction from historical market data and discuss how the two differ in modelling and tuning. The complementary strengths they describe point to hybrid models, which are not tested in this paper.
+
+Hafid et al. \cite{xgboost6} apply XGBoost to cryptocurrency prices with technical indicators such as EMA and MACD among the inputs. Their feature set is richer than ours, which contains closing prices only, and cryptocurrencies trade under conditions unlike those of exchange-listed Thai equities. The accuracy they report therefore cannot be assumed to transfer to our setting.
+
+The literature on crisis classification has a different target. Chen et al. \cite{xg_crash3} compare random forest and XGBoost in classifying US crisis events from daily financial variables. Naeem et al. \cite{xg_crash5} classify crises in eight African stock markets from prices, sentiment indicators and exchange rates. Siswara et al. \cite{xg_crash4} compare recurrent networks, random forest and XGBoost on imbalanced ASEAN-5 crash labels defined by value-at-risk thresholds and find that the recurrent networks perform best in that setting. The ranking of algorithms varies across these studies, which shows the importance of an explicit definition of the event and of the information available at each date. Their task is the early detection of a crisis, whereas ours is the prediction of prices within a crash interval that has already been selected.
+
+\subsection{Related work on LightGBM in stock market prediction}
+LightGBM introduces gradient-based one-side sampling and exclusive feature bundling to make the training of gradient-boosted trees more efficient \cite{ke2017}. These efficiency gains depend on the configuration and the data, and they need not carry over to the tuning effort or computation time of another experiment.
+
+Daul, Jaisson and Nagy \cite{light11} predict stock returns from price-based, fundamental and sentiment descriptors and decompose predictive performance into linear, marginal non-linear and interaction components. They attribute the advantage of tree and neural-network methods to regularisation and interactions more than to marginal non-linearity. Their result directs attention to the information actually supplied to a model, in addition to its complexity, as a source of predictive performance.
+
+Yang \cite{yang2025lightgbm}, in a 2025 preprint, studies monthly Chinese A-share returns with 50 stock characteristics, chronological training, validation and test periods, and annual refitting, and reports a monthly out-of-sample $R^2$ of 2.13\% for LightGBM against 0.95\% for OLS. An $R^2$ for returns has a different meaning from the near-unity $R^2$ obtained for persistent price levels, so these figures are not benchmarks for the RMSE of daily SET50 forecasts. In this paper the LightGBM results are compared with those of the other models only on matched stocks and target dates.
+
+\subsection{Related work on CatBoost in financial prediction}
+CatBoost uses ordered boosting and a dedicated treatment of categorical features to address prediction shift within its learning procedure \cite{prokhorenkova2018}. This safeguard operates inside the algorithm. It offers no protection against a scaler fitted on future observations or against the use of test targets for model selection, and the treatment of categorical features cannot be a source of advantage when the inputs are numerical lagged prices.
+
+Tang \cite{ftbm2024catboost} compares LightGBM, decision-tree, XGBoost and CatBoost regressors on the returns of 1,500 Japanese stocks and finds broadly similar RMSE and MAE, with XGBoost the most accurate of the four. The study is a relevant empirical comparison of boosting methods in equity forecasting, but it gives no reason to expect CatBoost to be superior in a Thai market crash.
+
+\vfive{In the archived implementation, the conditional GAN was guided by the CatBoost fit during training, so its comparison with CatBoost concerned a generative component built around that predictor. The conditional GAN of the empirical analysis is not guided (Section~\ref{sec:cgan-archived}), and in the tables of this paper the two are separately trained models.}
+
+\subsection{Comparison design and research scope}
+
+The studies reviewed above differ in target, frequency, conditioning variables and economic objective, so their reported metrics cannot be ranked against one another unless these design choices are matched. Table~\ref{tab:literature} summarises the differences and the scope of the present study. Conditioning on continuous variables is not new: conditional histories and numerical information already appear in earlier work \cite{review_con4,gan_review4,review_con1}. The evaluation reported here is also not a compute-matched training experiment.
+
+\begin{table*}[t]
+\caption{Selected studies from the literature review. The final column relates the objective of each study to the SET50 price-forecasting and backtesting task of this paper; it does not imply that a cited study omitted an evaluation that is not discussed here.}\label{tab:literature}
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{.23\textwidth}L L@{}}\toprule
+Study & Main task or information & Relation to this study \\\midrule
+Lee and Seok \cite{review_con4} & Conditional probabilistic return prediction & Distributional uncertainty differs from evaluation of point forecasts \\
+Coletta et al. \cite{review_con2} & Conditional order generation in a market simulator & Interactive market response differs from fixed historical execution assumptions \\
+Sun et al. \cite{review_con3} & Decision-aware time-series generation & Decision-related losses motivate separating prediction from trading performance \\
+Huang et al. \cite{review_con5} & Regime-conditional synthetic returns & Simulation of historical regimes differs from advance crash detection \\
+Ghasemieh and Kashef \cite{retro10} & GAF--WGAN stacking for stock prediction & Closely related crash application; reported annual returns are not directly comparable \\
+Chen et al.; Naeem et al.; Siswara et al. \cite{xg_crash3,xg_crash5,xg_crash4} & Financial crisis classification & Event-label accuracy differs from price RMSE within a crash interval \\
+Daul et al.; Yang \cite{light11,yang2025lightgbm} & Stock-return prediction using richer features & Feature and return-target differences prevent direct numerical ranking \\
+Tang \cite{ftbm2024catboost} & Four-regressor comparison on Japanese stocks & Motivates boosting baselines, not a universal crash-period ranking \\
+Present study & Daily SET50 and DAX forecasts; lagged-close conditioning & Same-target errors and cost-sensitive long--short backtests; limitations stated explicitly \\\bottomrule
+\end{tabularx}
+\end{table*}
+
+\reviewtodo{Table~\ref{tab:literature}, last row}{Version 3 said \emph{long/cash backtests}. The rule of Section~\ref{sec:trading-method} is long--short, so the row now says \emph{long--short}. Confirm.}
+
+A persistence forecast is the necessary benchmark for next-period price levels, because an $R^2$ close to one in levels can reflect persistence alone. Scale-free measures are needed when securities differ widely in price; MASE, for example, normalises errors by the in-sample error of a naive forecast \cite{hyndman2006}. We report the ratio of each model's RMSE to that of the persistence forecast, together with log-return errors, on the matched dates of every cell.
+
+\subsection{Forecast inference and economic evidence}
+The Diebold--Mariano (DM) test compares two forecasts of the same targets \cite{dm1995}. In small samples the correction of Harvey, Leybourne and Newbold (HLN) applies \cite{hln1997}, and serial dependence and multiple testing require explicit treatment \cite{newey1987,holm1979,bh1995,by2001}. Aggregation across stocks needs care in two respects: the average of stock-level DM statistics is not itself a valid DM test, and the average of stock-level Sharpe ratios is not the Sharpe ratio of a portfolio \cite{lo2002}. Bootstrap intervals summarise conditional sampling variation \cite{politis1994}, but they cannot correct for leakage or replace independent model seeds.
+
+\section{Data and Sample Construction}\label{sec:data}
+\subsection{Prices, symbols, and selection}
+\vfive{The sample consists of the 39 SET50 stocks whose workbooks, as supplied for this study, contain a complete common daily history from 4 April 2016 to 3 April 2024. Each workbook holds 1,947 dated observations. The rule by which these 39 securities were originally selected from the index could not be recovered from the archived materials. We therefore treat the sample as a fixed available-case panel, which may be subject to survivorship or availability bias. The DAX workbook holds 2,180 observations.} Each workbook records the exchange date, the closing price and the volume, with the most recent observation first. We sort the dated history in ascending order of exchange date and use the closing price. The treatment of dividends and other price adjustments in the source data could not be verified, so all returns are price returns and should not be read as total returns.
+
+Several security descriptions of the original submission are corrected. The symbol GLOBAL belongs to a workbook headed Siam Global House PCL, whose history matches the stored series of actual prices; the stock is not Glow Energy. BEM is Bangkok Expressway and Metro, SCC is classified under Construction Materials, the sector name of INTUCH is written out in full, and the terminology of the food sector is standardised. Historical SET metadata support the corrections for GLOBAL and SCC \cite{set2022}. These corrections identify the securities used in the empirical analysis but do not constitute a point-in-time reconstruction of SET50 membership.
+
+\subsection{The DAX index}
+The DAX index is the fortieth series of the evaluation. Its prices are taken from the workbook of an earlier DAX study (sheet \texttt{drawdown}, column \texttt{cp}), in which the dates are stored as integers of the form YYYYMMDD in the Buddhist calendar; the loader converts them by subtracting 543 years. The DAX is evaluated on the same two blocks as the stocks. The crash block is covered in full, with 37 daily observations from 17 February to 30 March 2020. The DAX data end on 19 January 2024, so its normal block holds 60 daily observations, against 101 trading days for the SET50 stocks. Because the trading calendars of the two markets differ, the tables that compare series use matched days only (Table~\ref{tab:coverage-v4}), and the DAX is reported separately from the 39 stocks.
+
+\reviewtodo{DAX observations}{The DAX file of the run holds six Sunday-dated rows in the crash block (23 February and 1, 8, 15, 22 and 29 March 2020). They explain the 37 observations between 17 February and 30 March 2020, against 31 trading days for the SET50 stocks, and they are the six unmatched dates of Table~\ref{tab:coverage-v4}. The text therefore says \emph{daily observations} for the DAX where version 3 said \emph{trading days}. Check the source of the DAX workbook and decide whether the Sunday rows should stay.}
+
+\subsection{Matching forecasts to actual dates}
+Each cell of the evaluation is a fixed chronological split of one price series into a training block, a validation block of 50 trading days immediately preceding the test block, and the test block itself (Table~\ref{tab:chronology-v4}). The input scaler is fitted on the training block only, early stopping and hyperparameter selection use the validation block, and the test block is read once, after training. In the crash block, the training targets end on 29 November 2019 for every stock, the validation block covers the 50 trading days from 2 December 2019 to 14 February 2020, and the test block comprises the 31 trading days from 17 February to 30 March 2020. In the normal block, the training targets end on 25 August 2023, the validation block runs from 28 August to 7 November 2023, and the test block comprises the 101 trading days from 8 November 2023 to 3 April 2024.
+
+\reviewtodo{Dates of the training and validation blocks}{Version 3 gave 19 December 2019 as the end of the training block, 20 December 2019 to 16 February 2020 as the validation block, and 10 September 2023 as the end of the training block of the normal block. The record of the run (\texttt{chronology.csv}) and Table~\ref{tab:chronology-v4} give 29 November 2019, 2 December 2019 to 14 February 2020 (50 trading days), 25 August 2023 and 28 August to 7 November 2023. The text now follows the record. Confirm.}
+
+\begin{table*}[t]
+\caption{The three blocks of each cell of the empirical analysis. The input scaler is fitted on the training block, the validation block of 50 trading days determines early stopping and hyperparameter selection, and the test block is read once, after training.}\label{tab:chronology-v4}
+\input{stage4_results/table_chronology_v4.tex}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Matched test dates by block and window. Because the trading calendars of the DAX and the SET50 stocks differ, comparisons that involve more than one series use matched days only.}\label{tab:coverage-v4}
+\input{stage4_results/table_coverage_v4.tex}
+\end{table*}
+
+A series is assigned to a block according to its dates, irrespective of the directory in which its files are stored. Overlapping runs are never averaged to enlarge the sample, and a missing model, period or run is never replaced by a result from a different sample.
+
+\section{Models and Evaluation Methods}\label{sec:methods}
+\subsection{Target, features and notation}\label{sec:notation}
+\begin{vfiveblock}
+We write $X$ for the features, $y$ for the target and $d\in\{0,1\}$ for the domain label of the discriminator. For a given series, let $P_t$ denote the close on trading day $t$ and $W\in\{5,10,30\}$ the look-back length. The features are the last $W$ closes,
+\begin{equation}
+X_t=(P_{t-W+1},\ldots,P_t)\in\mathbb R^W,\label{eq:features}
+\end{equation}
+and $x_t$ denotes the scaled features, in which each coordinate of $X_t$ is mapped to $[0,1]$ using its minimum and maximum over the training block. The target is the next close, $y_{t+1}=P_{t+1}$, and $\tilde y_{t+1}=(y_{t+1}-m)/(M-m)$ is its scaled value, where $m$ and $M$ are the minimum and maximum of the training targets. The point forecast of $P_{t+1}$ made at the close of day $t$ is denoted $F_{t+1}$. The forecast horizon is one trading day for every model and every look-back length; $W$ is the length of the input window and has no bearing on the horizon. In the evaluation sections, the series are indexed by $j$ and the models by $k$, and the forecast of $P_{j,t}$ is written $\widehat P_{j,k,t\mid t-1}=F_{j,k,t}$.
+\end{vfiveblock}
+
+\reviewtodo{Notation}{The sentence \emph{The notation follows the proposal of Reviewer~1} is removed from the manuscript. The response letter says it under R1.M5.}
+
+The input contains no exogenous financial indicator, categorical variable or externally published label (Table~\ref{tab:features}).
+
+\begin{table}[t]
+\caption{The information set common to all models. No model receives volume, technical indicators, other series or macroeconomic variables.}\label{tab:features}
+\centering\small
+\begin{tabularx}{\columnwidth}{@{}p{.17\columnwidth}L@{}}\toprule
+Input & Definition \\\midrule
+Prices & The last $W$ closes of the series, $W\in\{5,10,30\}$, scaled to $[0,1]$ with the minimum and maximum of the training block \\
+Target & The next close, scaled with the minimum and maximum of the training targets \\
+Noise & $z\sim\mathcal N(0,I_{100})$, drawn anew for every observation, independent of the features \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The conditional GAN of the empirical analysis}\label{sec:cgan}
+\begin{vfiveblock}
+The noise vector $z\sim\mathcal N(0,I_{100})$ is independent of $X_t$ and drawn anew for every observation. The generator returns a scaled next close and the discriminator a score,
+\begin{align}
+G_\theta &: \mathbb R^{100}\times\mathbb R^W\rightarrow(0,1),\label{eq:generator}\\
+D_\phi &: \mathbb R\times\mathbb R^W\rightarrow(0,1).\label{eq:discriminator}
+\end{align}
+The discriminator receives a scaled next close together with the window that precedes it, either the observed pair $(\tilde y_{t+1},x_t)$ with domain label $d=1$ or the generated pair $(G_\theta(z,x_t),x_t)$ with $d=0$. Conditioning is by concatenation. In the generator, $x_t$ passes through an encoder, the encoded vector is concatenated with the 100 coordinates of $z$, and a multilayer perceptron with a logistic output returns the scaled price. In the discriminator, $x_t$ passes through an encoder, the encoded vector is concatenated with the scaled price, and a perceptron with a logistic output returns the score (Table~\ref{tab:architecture}, right-hand column).
+
+With $\ell(s,d)=-d\log\sigma(s)-(1-d)\log(1-\sigma(s))$ and $\sigma$ the logistic function, the two losses are
+\begin{align}
+L_D&=\mathbb E\,\ell\big(D_\phi(\tilde y_{t+1},x_t),1\big)\nonumber\\
+&\quad+\mathbb E\,\ell\big(D_\phi(G_\theta(z,x_t),x_t),0\big),\label{eq:lossd}\\
+L_G&=\mathbb E\,\ell\big(D_\phi(G_\theta(z,x_t),x_t),1\big).\label{eq:lossg}
+\end{align}
+Each mini-batch of 64 observations is used for one step on $L_D$ and one step on $L_G$ (Adam, learning rate $2\times10^{-4}$, $\beta=(0.5,0.999)$, 100 epochs). After every epoch the generator forecasts the validation block with one draw of $z$, and the generator with the lowest validation RMSE, $G_{\theta^\ast}$, is retained. The forecast is
+\begin{equation}
+F_{t+1}=m+(M-m)\,G_{\theta^\ast}(z_t,x_t),\label{eq:forecast}
+\end{equation}
+where $z_t$ is a single draw from a random-number generator with a fixed seed. The loss contains no other term, and the reported forecast is based on this single draw; draws are not averaged.
+
+One feature of the implementation affects the interpretation of the results. The discriminator ends in a logistic unit, and the loss function of the program (a binary cross-entropy \emph{with logits}) applies the logistic function to its output a second time, as the definition of $\ell$ shows. The score that enters the loss is therefore $\sigma(D_\phi)\in(0.50,0.73)$ instead of $D_\phi$. This double application is specific to the program of the empirical analysis; the archived script applied the plain binary cross-entropy to the output of the discriminator. It weakens the adversarial signal and may be one reason why adversarial training does not improve the forecast (Section~\ref{sec:discussion}).
+\end{vfiveblock}
+
+\subsection{The conditional GAN of the archived implementation}\label{sec:cgan-archived}
+\begin{vfiveblock}
+The conditional GAN of the empirical analysis is a plain conditional GAN and differs from the model that produced the results of the original submission. We read the archived training script line by line (there is one copy per stock and look-back length, identical apart from the input file, the window and the number of runs), and Table~\ref{tab:architecture} compares it with the program of the empirical analysis. The archived generator minimised
+\begin{equation}
+\begin{split}
+L_G^{\mathrm{arch}}={}&\mathbb E\,\ell_0\big(D_\phi(G_\theta(z,\tilde x_t),x_t),0.9\big)\\
+&+\alpha\,\mathbb E\big(G_\theta(z,\tilde x_t)-\tilde u^{CB}_{t+1}\big)^2+0.05\,L_{\mathrm{feat}},
+\end{split}\label{eq:lossg-arch}
+\end{equation}
+where $\ell_0(s,a)=-a\log s-(1-a)\log(1-s)$, $\tilde x_t=x_t+0.05\,\eta$ with $\eta\sim\mathcal N(0,I_W)$, and $\tilde u^{CB}_{t+1}$ is the in-sample CatBoost fit of the same target, expressed on the scale of the targets. The weight is $\alpha=0.2$ for epochs 0--199 and $0.1$ thereafter; both values are hard-coded in the script and were not selected by a search or on a validation set. The term $L_{\mathrm{feat}}$ compares two evaluations of the same discriminator encoder on the same input. It contains no output of the generator and therefore changes no update. The discriminator was trained with the labels 0.9 and 0.1. The point forecast was the mean of 100 draws of $z$ from the generator obtained after the last of 1,000 epochs, and it was then rescaled and clipped with statistics of the test block (Section~\ref{sec:leakage}). The $\ell_1$ reconstruction penalty $\lambda\,\mathbb E\|x-G(z\mid y)\|_1$, given as Equation~(5) of the original submission, does not appear in the archived script: the implemented loss did not correspond to that equation, and no weight $\lambda$ was ever selected.
+
+The guidance term, the averaging of draws, the label smoothing, the two generator steps per discriminator step and the longer training were not carried over to the program of the empirical analysis. Every result reported for the conditional GAN in this paper therefore refers to the plain model of Section~\ref{sec:cgan}, and the finding that the conditional GAN is the least accurate model applies to that model. Two diagnostic analyses (Section~\ref{sec:validation-ablation}) indicate the size of the two main differences. Averaging 500 draws of the plain generator lowers its median RMSE ratio at $W=10$ from 3.99 to 3.46 in the crash block and from 9.05 to 3.10 in the normal block, and the same generator trained on the squared error of the scaled target, without a discriminator, has a median ratio between 1.19 and 1.74 across the six cells. In neither case does the ratio fall below one. The archived specification, trained under the protocol of the empirical analysis (the same split, scalers fitted on the training block, CatBoost stopped on the validation block and no use of the test block), is provided as the program \texttt{run\_cgan\_archived.py} but does not enter the tables of this paper.
+\end{vfiveblock}
+
+\reviewtodo{Section~\ref{sec:cgan-archived}}{Version 3 referred to \emph{two analyses of the response letter}. The same numbers are in Tables~\ref{tab:distribution-v3} and~\ref{tab:ablation-v3}, so the text now refers to Section~\ref{sec:validation-ablation}. The $\ell_1$ penalty is described as \emph{Equation~(5) of the original submission}, without mention of the reviewers.}
+
+\begin{table*}[t]
+\caption{\vfive{The conditional GAN in the archived script and in the empirical analysis. FC denotes a fully connected layer, BN batch normalisation and LR a LeakyReLU activation with slope 0.2. All results in this paper are based on the right-hand column.}}\label{tab:architecture}
+\centering\small\vfivecolor
+\begin{tabularx}{\textwidth}{@{}p{.15\textwidth}LL@{}}\toprule
+Component & Archived script (original submission) & Empirical analysis (this paper) \\\midrule
+G condition encoder & $W\to256\to256\to128$; BN and LR after each FC; dropout 0.3 after the first two & $W\to256\to128$; BN and LR after each FC; no dropout \\
+G main network & $228\to768\to512\to256\to128\to1$ on the 100 noise and 128 encoded values; BN and LR after the four hidden FCs; dropout 0.3 after the first three; sigmoid output & the same widths, BN and LR; no dropout; sigmoid output \\
+D condition encoder & $W\to128\to64$; LR and dropout 0.4 after each FC; no BN & $W\to256$; BN and LR \\
+D main network & $65\to256\to128\to64\to1$ on the scalar target and 64 encoded values; LR and dropout 0.4 after the hidden FCs; sigmoid output & $257\to512\to256\to1$ on the scalar target and 256 encoded values; BN and LR after the hidden FCs; sigmoid output \\
+Adversarial loss & binary cross-entropy on the sigmoid output; labels 0.9 and 0.1 & binary cross-entropy with logits on the sigmoid output (the logistic function twice); labels 1 and 0 \\
+Generator loss & adversarial term, plus $\alpha$ times the squared distance to the CatBoost fit ($\alpha=0.2$, then 0.1 from epoch 200), plus 0.05 times a void term (Eq.~\ref{eq:lossg-arch}); the generator sees the condition plus noise of standard deviation 0.05 & adversarial term only (Eq.~\ref{eq:lossg}) \\
+Optimisation & Adam, G $10^{-4}$, D $2\times10^{-4}$, betas $(0.5,0.999)$; StepLR factor 0.8 every 200 epochs; batch 64; two G steps per D step; 1,000 epochs & Adam, $2\times10^{-4}$ for both, betas $(0.5,0.999)$; batch 64; one G step per D step; 100 epochs \\
+Generator kept & the last epoch & the epoch with the lowest validation RMSE \\
+Point forecast & mean of 100 draws; conditionally rescaled with the minimum and maximum of the test forecasts and clipped with the mean and standard deviation of the test actuals & one draw with a fixed seed; inverse transform of the training scaler only \\
+Scalers, early stopping & scalers fitted on all windows; CatBoost stopped on the test block & scalers fitted on the training block; CatBoost stopped on the validation block \\\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Baseline Models}\label{sec:eleven}
+The conditional GAN and ten other models form the eleven trained candidate models in the primary empirical comparison. The other ten are a recurrent network (LSTM), an attention encoder (Transformer), a cycle-consistent adversarial model (CycleGAN), a support vector regression, a random forest, a ridge regression, a histogram-based gradient boosting model and the three gradient-boosting models of the original submission (CatBoost, LightGBM and XGBoost). The random walk and buy-and-hold are evaluation benchmarks and are not counted among the eleven trained models; static forecast combinations are not included in the primary comparison. The settings of all eleven models were fixed before estimation. Only the stopping epoch, the number of boosting rounds or a value from a small grid was chosen on the validation block, and no random search was performed (Table~\ref{tab:spec-v4}). \vfive{The archived script likewise contains no random or grid search, cross-validation, gradient clipping, spectral normalisation or early stopping of the conditional GAN. The protocol described in the original submission (50 random-search configurations per model, five-fold expanding-window cross-validation, 200 epochs with a patience of 20, gradient clipping and spectral normalisation) was not the protocol actually run, and that description is withdrawn.}
+
+\begin{table*}[t]
+\caption{Settings of the eleven trained candidate models. The random walk and buy-and-hold are benchmarks and are not included in this count. All settings were fixed before estimation; only the stopping epoch, the number of boosting rounds or a value from a small grid was chosen on the validation block.}\label{tab:spec-v4}
+\input{stage4_results/table_spec_v4.tex}
+\end{table*}
+
+\subsection{Leakage and the protocol of the empirical analysis}\label{sec:leakage}
+The archived implementation contained three sources of leakage. It fitted the MinMax scalers to all constructed windows before the data were split into training and test sets, it used the test targets as the early-stopping set for CatBoost and LightGBM, and \vfive{it rescaled the output of the conditional GAN with the minimum and maximum of its own test forecasts and clipped it with the mean and standard deviation of the actual test targets.} Later observations could therefore influence preprocessing, model selection and postprocessing. Matching forecasts to dates corrects the alignment of the evaluation but leaves the fitted forecasts unchanged. \vfive{Removing these sources of future information changes the substantive conclusion of the original submission. We therefore withdraw the earlier accuracy and profitability claims rather than preserve results produced by the contaminated protocol; every result in the revised empirical section is regenerated under the leakage-free chronological design.}
+
+The empirical analysis removes all three sources. The input scaler is fitted on the training block. Early stopping and hyperparameter selection use a separate validation block of 50 trading days that lies between the training and test blocks. The output is transformed by the inverse of the training scaler and by nothing else. The test block is read once, after training. Table~\ref{tab:chronology-v4} gives the dates of the three blocks, and the run manifest records, for every cell, the dates on which the scalers were fitted, the selected epoch or boosting round, the seed and the computation time.
+
+The conditional GAN is sensitive to the computational execution path, but the reported run is reproducible under its stated protocol. With the same seed and one CPU thread, the stored forecasts are reproduced exactly. With two CPU threads, a change in the order of floating-point additions can select a different validation epoch, and a GPU run can produce forecasts that differ by more than the forecast error of the model itself. We therefore generate and reproduce the reported cGAN forecasts with one CPU thread. This controlled protocol establishes numerical reproducibility of the reported run, while the thread and device sensitivity remains a limitation on portability.
+
+\reviewtodo{Instability of the conditional GAN}{Version 3 said that training on the CPU reproduces \emph{the forecasts of the earlier version}. The response letter (R1.m5) says that it reproduces the stored forecasts of the run of 26 November 2026, so the text now says \emph{the stored forecasts of the earlier run}. Confirm.}
+
+\subsection{Accuracy and scale-free baselines}\label{sec:accuracy-method}
+For each series and each set of $T$ aligned target dates, define
+\begin{equation}
+\mathrm{RMSE}_{j,k}=\sqrt{\frac{1}{T}\sum_t(P_{j,t}-\widehat P_{j,k,t\mid t-1})^2}.
+\end{equation}
+The random-walk forecast is $\widehat P^{RW}_{j,t\mid t-1}=P_{j,t-1}$. The ratio $\mathrm{RMSE}_{j,k}/\mathrm{RMSE}_{j,RW}$ is computed on identical target dates and in identical units, and a value below one favours the fitted model. Means of price RMSE across stocks depend on the price scale and are treated as secondary descriptive quantities.
+
+When actual and predicted prices are positive, the actual and forecast log returns are $r_{j,t}=\log(P_{j,t}/P_{j,t-1})$ and $\widehat r_{j,k,t}=\log(\widehat P_{j,k,t\mid t-1}/P_{j,t-1})$, and the forecast error in log returns is $\log(\widehat P_{j,k,t\mid t-1}/P_{j,t})$. The tables report the median across stocks of the return RMSE, in percentage points, and of the RMSE ratio. All retained price forecasts are finite and positive.
+
+\subsection{Paired DM tests}\label{sec:dm-method}
+Let model 1 be the conditional GAN and model 2 the comparator. For a single series, horizon and common set of target dates,
+\begin{align}
+d_t&=(P_t-\widehat P_{1,t})^2-(P_t-\widehat P_{2,t})^2,\\
+\bar d&=\mathrm{RMSE}_1^2-\mathrm{RMSE}_2^2.\label{eq:identity}
+\end{align}
+The implementation verifies Eq.~\ref{eq:identity} before any statistic is computed. A positive loss differential favours model 2 and a negative one model 1. The identity holds series by series and must not be applied to squared means of RMSE across stocks.
+
+With the centred sample autocovariance $\widehat\gamma_k=T^{-1}\sum_{t=k+1}^{T}(d_t-\bar d)(d_{t-k}-\bar d)$, the Bartlett HAC estimate of the long-run variance is
+\begin{align}
+\widehat\Omega_L&=\widehat\gamma_0+2\sum_{k=1}^{L}(1-k/(L+1))\widehat\gamma_k,\\
+DM&=\bar d/\sqrt{\widehat\Omega_L/T}.
+\end{align}
+The primary lag is $L=h-1=0$ for $h=1$, and lags 1--3 are used to assess residual dependence. The small-sample statistic is
+\begin{equation}
+DM_{HLN}=DM\sqrt{\{T+1-2h+h(h-1)/T\}/T},
+\end{equation}
+with two-sided p-values from the $t_{T-1}$ distribution \cite{dm1995,hln1997,newey1987}. The unadjusted 5\% critical values are 2.0423 for $T=31$ \vfive{and 1.9840 for $T=101$, the two lengths of the test blocks in the empirical analysis.} When the estimated long-run variance is zero or effectively zero, the test is reported as undefined and no variance floor is imposed.
+
+The family of hypotheses for the multiplicity adjustment comprises the tests of every model against the random walk in every cell of every series, 2,574 stock-level tests in total. We adjust them by the Holm procedure and report the Benjamini--Hochberg and the dependence-robust Benjamini--Yekutieli adjustments alongside \cite{holm1979,bh1995,by2001}. For every cell we also report a pooled test that allows for dependence across stocks. These adjustments cannot compensate for a short sample that contains a structural break, and a failure to reject is not evidence that two forecasts are equally accurate.
+
+\subsection{Forecast-derived upper-bound trading diagnostic}\label{sec:trading-method}
+\begin{vfiveblock}
+The trading analysis is a secondary, deliberately favourable diagnostic rather than a claim of implementable performance. The same rule is applied to every model (function \texttt{backtest} of the evaluation program). At the close of day $t-1$, the forecast $\widehat P_{j,k,t\mid t-1}$ of the next close is compared with the close $P_{j,t-1}$, and the position for day $t$ is
+\begin{equation}
+s_{j,t}=\operatorname{sign}\big(\widehat P_{j,k,t\mid t-1}-P_{j,t-1}\big),\label{eq:signal}
+\end{equation}
+that is, long when the forecast is above the close, short when it is below, and flat only when the two are equal. The threshold is zero for every model. Short positions are permitted, leverage is not used, and each position is one unit of capital. Returns are measured from close to close,
+\begin{equation}
+R_{j,t}(c)=s_{j,t}\Big(\frac{P_{j,t}}{P_{j,t-1}}-1\Big)-c\,|s_{j,t}-s_{j,t-1}|,\label{eq:netreturn}
+\end{equation}
+where $c$ is a proportional cost of 0, 10, 20 or 40 basis points per unit of turnover, and a reversal from long to short counts as two units. Opening and intraday prices are not used, and daily returns are not clipped. No position is held on the first day of a test block, because the signal requires a previous close inside the block; a block of 31 closes therefore yields 30 daily returns.
+
+The cumulative return is compounded, $C_j=\prod_t(1+R_{j,t})-1$, and the buy-and-hold return is the compounded close-to-close return of the series over the same days. The Sharpe ratio is $\sqrt{252}\,\bar R_j/s_j$, where $s_j$ is the sample standard deviation of the daily net returns and the risk-free rate is set to zero. Because the random walk forecasts the previous close, it gives a zero signal and stays flat under this rule; it serves as a benchmark for accuracy only. Positions are assigned to the same close at which the signal is formed, which is not an executable timing convention, and short sales are assumed to be unrestricted and free of borrowing costs. The resulting returns are therefore favourable upper bounds used only to ask whether the forecasts show economic promise even before realistic execution frictions are imposed. They cannot establish implementable profitability.
+
+The original submission described its rule as long or flat with entry at the open. The archived evaluation script implemented a different rule: the position was long or short according to the sign of the \emph{change} in the forecast from one day to the next, with a threshold of 5\% of the standard deviation of the forecasts; daily returns were clipped at $\pm10\%$ and summed instead of compounded; and no cost was charged. Neither of these rules is used in this paper.
+\end{vfiveblock}
+
+\reviewtodo{Executable trading robustness}{The current results are deliberately labelled upper bounds because the position is assigned at the signal-forming close. A genuinely implementable backtest requires opening the position at the next available price (for example, the next open or next close), adding bid--ask spreads and borrowing constraints, and regenerating every trading table. Do not describe the existing simulation as executable.}
+
+\subsection{Market constraints and uncertainty}\label{sec:uncertainty}
+\vfive{Because the rule takes short positions, it assumes that every stock can be borrowed and sold short without cost or restriction. This assumption did not hold throughout the crash.} The SET announcement of 17 March 2020 documents an uptick restriction effective from the afternoon of 13 March and temporary changes, effective 18 March, to the daily price band (15\%) and the circuit-breaker thresholds (8\%, 15\%, 20\%) \cite{set2020}. Closing prices in this period may reflect interrupted trading, and daily prices alone cannot show that an order would have been filled during a halt, at a price limit or at the quoted auction price. Capacity, spread dynamics and fills at locked limits are not modelled. The trading results are therefore price-based simulations \vfive{that favour the strategies} and should not be interpreted as implementable returns.
+
+\vfive{Uncertainty in the trading results is reported for the equal-weight portfolio of the stocks in a cell. The daily net returns of the stocks are averaged, and a 95\% percentile interval for the compounded return of the resulting daily series is obtained from 2,000 stationary-bootstrap resamples with a mean block length of ten days and a fixed seed \cite{politis1994}. Averaging across stocks preserves their dependence on each day, and resampling in blocks preserves the serial dependence of the portfolio return.}
+
+These intervals are conditional on the fitted models and the strategy specification. They rest on an assumption of stationarity that is questionable during a crash, and they do not reflect the uncertainty that arises from refitting the models, from the selection of the data, from the calibration of transaction costs or from order execution. We do not report confidence intervals across multiple seeds.
+
+\section{Results and Backtesting}\label{sec:results}
+\subsection{Forecast accuracy and model comparisons}
+Table~\ref{tab:accuracy-v4} reports, for every model and cell, the median across stocks of the ratio of the model's RMSE to that of the random walk. The ratio is at least one in all 66 combinations. No model forecasts the next daily close more accurately than the random walk in either the crash or the calm period, at any look-back length. The conditional GAN is the least accurate model in every cell, with a median ratio between 3.69 and 8.64, and ridge regression is the most accurate, with a median ratio between 1.00 and 1.03. The models thus differ widely in accuracy, yet none improves on the benchmark.
+
+\begin{table*}[t]
+\caption{Median ratio of the RMSE of each model to that of the random walk, by block and look-back window. A value above one indicates that the model is less accurate than the random walk, which is the benchmark and has a ratio of one by construction.}\label{tab:accuracy-v4}
+\input{stage4_results/table_accuracy_v4.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_accuracy.pdf}
+\caption{\vfive{Median model-to-random-walk RMSE ratios and stock-bootstrap 95\% intervals at the 10-day look-back. The left panel covers the 31-day crash block and the right panel the 101-day calm block. The vertical line at one marks the random-walk benchmark; values to its right indicate larger forecast errors than those of the random walk.}}\label{fig:accuracy-v3}
+\end{figure*}
+
+\vfive{Table~\ref{tab:mape-v3} reports the median mean absolute percentage error (MAPE), which does not depend on the nominal price level of a stock. No trained model has a lower median MAPE than the random walk in any of the six cells.}
+
+\begin{table*}[t]
+\caption{\vfive{Median mean absolute percentage error by block and look-back window, in per cent.}}\label{tab:mape-v3}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & crash $W{=}5$ & crash $W{=}10$ & crash $W{=}30$ & normal $W{=}5$ & normal $W{=}10$ & normal $W{=}30$ \\
+\midrule
+cGAN & 19.84 & 19.36 & 21.20 & 8.73 & 8.74 & 10.66 \\
+CycleGAN & 13.01 & 14.85 & 20.48 & 5.26 & 5.27 & 6.35 \\
+LSTM & 9.76 & 13.58 & 16.16 & 1.80 & 1.50 & 1.55 \\
+Transformer & 7.05 & 8.97 & 12.22 & 1.37 & 1.32 & 1.30 \\
+CatBoost & 7.03 & 9.17 & 12.55 & 1.42 & 1.52 & 1.93 \\
+LightGBM & 6.28 & 7.10 & 9.89 & 1.34 & 1.44 & 1.33 \\
+XGBoost & 6.17 & 7.54 & 9.68 & 1.42 & 1.45 & 1.37 \\
+HistGB & 6.30 & 6.39 & 8.83 & 1.48 & 1.49 & 1.40 \\
+RandomForest & 5.72 & 6.50 & 9.07 & 1.50 & 1.54 & 1.47 \\
+SVM & 5.05 & 5.38 & 5.33 & 1.11 & 1.16 & 1.18 \\
+Ridge & 4.22 & 4.24 & 4.20 & 1.10 & 1.12 & 1.12 \\
+Random walk & 4.13 & 4.13 & 4.13 & 1.07 & 1.07 & 1.07 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:hitrate-v4} reports the mean directional accuracy. In the calm block, four of the eleven models exceed the share of falling days in at least one cell, by margins of the order of one percentage point. In the crash block, directional accuracy is at the level of the base rate.
+
+\begin{table*}[t]
+\caption{Mean directional accuracy of each model, by block and look-back window, in per cent.}\label{tab:hitrate-v4}
+\input{stage4_results/table_hitrate_v4.tex}
+\end{table*}
+
+\vfive{To assess sensitivity to the choice of target, we retrained six non-neural models to forecast the next daily return from the returns within the same input window. Table~\ref{tab:return-target-v3} shows that the return target removes most of the large errors caused by bounded level forecasts, but in no cell does the median RMSE ratio fall below one. The remaining five models were not retrained with a return target.}
+
+\begin{table*}[t]
+\caption{\vfive{Median RMSE ratio to the random walk before and after replacing the price-level target by the next-return target.}}\label{tab:return-target-v3}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & crash $W{=}5$ & crash $W{=}10$ & crash $W{=}30$ & normal $W{=}5$ & normal $W{=}10$ & normal $W{=}30$ \\
+\midrule
+CatBoost & 1.54 $\to$ 1.003 & 1.99 $\to$ 1.004 & 3.02 $\to$ 1.003 & 1.22 $\to$ 1.002 & 1.24 $\to$ 1.001 & 1.38 $\to$ 1.001 \\
+LightGBM & 1.30 $\to$ 1.003 & 1.56 $\to$ 1.003 & 1.96 $\to$ 1.003 & 1.15 $\to$ 1.003 & 1.17 $\to$ 1.002 & 1.25 $\to$ 1.001 \\
+XGBoost & 1.40 $\to$ 1.003 & 1.57 $\to$ 1.003 & 1.97 $\to$ 1.003 & 1.14 $\to$ 1.002 & 1.15 $\to$ 1.002 & 1.19 $\to$ 1.001 \\
+HistGB & 1.41 $\to$ 1.003 & 1.55 $\to$ 1.003 & 1.80 $\to$ 1.004 & 1.19 $\to$ 1.003 & 1.22 $\to$ 1.002 & 1.23 $\to$ 1.001 \\
+SVM & 1.52 $\to$ 1.029 & 1.55 $\to$ 1.021 & 2.41 $\to$ 1.011 & 1.01 $\to$ 1.064 & 1.04 $\to$ 1.148 & 1.11 $\to$ 1.176 \\
+Ridge & 1.02 $\to$ 1.006 & 1.02 $\to$ 1.004 & 1.03 $\to$ 1.005 & 1.00 $\to$ 1.000 & 1.01 $\to$ 1.005 & 1.01 $\to$ 1.006 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{DM signs, multiplicity, and sensitivity}
+Table~\ref{tab:dm-v4} reports, for every model, the number of stocks for which the model is significantly less accurate and significantly more accurate than the random walk, together with the pooled statistic. Of the 2,574 stock-level tests, 1,300 find the model significantly less accurate than the random walk and none finds it more accurate. The conditional GAN is significantly less accurate than the random walk for 32 of the 39 stocks in the crash block at $W=5$ and for all 39 at the other two windows. Ridge regression is not significantly less accurate for any stock in any cell, and the support vector regression has the next-lowest number of rejections.
+
+\reviewtodo{Table~\ref{tab:dm-v4}}{The last sentence of version 3 (\emph{the ridge regression and the support vector regression are the only models that are not significantly worse in every stock of every cell}) could be read in two ways. It now states what the table shows: no rejection for ridge regression in any cell, and the next-lowest counts for the support vector regression (9, 9, 11, 2, 3 and 5 of 39).}
+
+\begin{table*}[t]
+\caption{Diebold--Mariano tests of each model against the random walk: the number of stocks for which the model is significantly less accurate and significantly more accurate than the random walk, and the pooled statistic, marked with an asterisk when the Holm-adjusted p-value is below 5\%.}\label{tab:dm-v4}
+\input{stage4_results/table_dm_v4.tex}
+\end{table*}
+
+\subsection{Net returns and concentration}
+Under the common trading rule, no model earns a positive mean return in the crash block, before or after costs (Table~\ref{tab:returns-v4}). In the calm block, the 95\% interval of the portfolio return lies above zero before costs in three of the 66 combinations: the recurrent network at $W=10$ and at $W=30$, and ridge regression at $W=30$. None of the three remains above zero at 10 basis points per unit of turnover, and at 20 basis points no combination has an interval above zero. At that cost the equal-weight portfolio lies below zero in 25 combinations.
+
+\begin{table*}[t]
+\caption{Mean net return of each model at 0, 10 and 20 basis points per unit of turnover, by block and look-back window, in per cent.}\label{tab:returns-v4}
+\input{stage4_results/table_returns_v3_final.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_returns.pdf}
+\caption{\vfive{Mean gross and net long--short returns at the 10-day look-back. Net returns are after a cost of 10 basis points per unit of turnover. The dashed line is the buy-and-hold return and the solid line is zero. Both panels are based on the leakage-free empirical analysis.}}\label{fig:returns-v3}
+\end{figure*}
+\subsection{Sensitivity, the range of the training prices, and the DAX}
+The models differ in their ability to forecast prices that lie outside the range of the training block. Tree-based models, the support vector machine and the conditional GAN cannot produce a value outside the range of the prices on which they were trained, whereas the recurrent network, the attention encoder and ridge regression can. Table~\ref{tab:range-v4} compares the median RMSE ratio of each model in the cells in which the test prices stay within the training range with that in the cells in which they do not. Part of the difference in accuracy between the models arises from this constraint: a bounded model loses accuracy precisely when prices move to levels not seen in training.
+
+\begin{table*}[t]
+\caption{Extrapolation beyond the range of the training prices. The models that cannot extrapolate lose accuracy in the cells in which the test prices lie outside the training range.}\label{tab:range-v4}
+\input{stage4_results/table_range_v4.tex}
+\end{table*}
+
+The DAX is reported separately from the 39 stocks (Table~\ref{tab:dax-v4}). The RMSE ratios of the tree-based models are higher for the DAX than the corresponding medians for the stocks, and ridge regression and the support vector regression are again the closest to the random walk. The DAX shares only part of its trading days with the stocks, and its normal block ends with the data after 60 daily observations, so its results refer to a shorter period.
+
+\reviewtodo{DAX results}{The sentence of version 3, \emph{It is the least accurate series for the tree-based models in the same way as the stocks}, was unclear and is replaced by a comparison that can be read from Tables~\ref{tab:accuracy-v4} and~\ref{tab:dax-v4}. Restore the original claim if a ranking of the 40 series was meant. Note also that LightGBM has a net return of $+1.4\%$ at 10 basis points for the DAX in the crash block (Table~\ref{tab:dax-v4}). The statement that no model earns a positive mean return in the crash therefore reads \emph{across the SET50 stocks} in the abstract and in the conclusion.}
+
+\begin{table*}[t]
+\caption{The DAX index, evaluated on its own cells: the median RMSE ratio to the random walk and the mean net return at 10 basis points per side.}\label{tab:dax-v4}
+\input{stage4_results/table_dax_v4.tex}
+\end{table*}
+
+\subsection{Results by sector}
+Table~\ref{tab:sectors-v4} groups the 39 stocks by sector and reports, for each sector, the buy-and-hold return and the net return and median RMSE ratio of four models. \vfive{The sector dictionary used to produce the table was checked against the corrected security descriptions and agrees for all 39 stocks. GLOBAL is Siam Global House (Commerce), not Glow Energy, and SCC belongs to Construction Materials, not Property Development (Section~\ref{sec:data}). The other 37 stocks retain the sector assigned in the original submission, with sector names written out in full.}
+
+\begin{table*}[t]
+\caption{Results by sector: the buy-and-hold return, the mean net return at 10 basis points and the median RMSE ratio of four models in each sector of the 39 stocks.}\label{tab:sectors-v4}
+\input{stage4_results/table_sectors_v4.tex}
+\end{table*}
+
+\subsection{\vfive{Distributional validation and adversarial ablation}}\label{sec:validation-ablation}
+
+\vfive{The predictive distribution of the cGAN and the contribution of adversarial training were examined in a separate leakage-free diagnostic run that uses the same stocks, dates, splits, preprocessing rules and hyperparameters as the primary evaluation. Because cGAN training is stochastic, its single-draw RMSE ratios differ slightly from those of the primary empirical analysis, so results are compared only within the diagnostic run and are not pooled across runs. At the 10-day look-back, 500 generated draws per test observation are compared with a historical-simulation benchmark that draws a return from the training period and applies it to the previous close. Table~\ref{tab:distribution-v3} shows that the predictive ranges of the cGAN are wider than those of the benchmark but less informative. The median continuous ranked probability score (CRPS) of the cGAN is more than four times that of the benchmark, and its CRPS is lower than that of the benchmark for none of the 39 stocks in either block.}
+
+\begin{table*}[t]
+\caption{\vfive{Distributional validation of the cGAN against historical simulation in the separate diagnostic run at the 10-day look-back. Paired entries report cGAN / benchmark.}}\label{tab:distribution-v3}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Block & $W$ & Stocks & Days & \shortstack[r]{width of the 90\%\\range (\% of price)} & \shortstack[r]{coverage of the\\90\% range (\%)} & \shortstack[r]{coverage of the\\50\% range (\%)} & \shortstack[r]{CRPS\\ratio} & \shortstack[r]{CRPS better\\than benchmark} & \shortstack[r]{RMSE ratio: one\\draw / mean} \\
+\midrule
+crash & 10 & 39 & 31 & 15.3 / 4.9 & 39.5 / 49.5 & 19.3 / 19.5 & 4.22 & 0 of 39 & 3.99 / 3.46 \\
+normal & 10 & 39 & 101 & 31.1 / 5.4 & 88.4 / 93.0 & 57.7 / 51.1 & 5.24 & 0 of 39 & 9.05 / 3.10 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\vfive{Table~\ref{tab:ablation-v3} reports an ablation in which the architecture of the generator and the features are held fixed and only the discriminator is removed. Training the generator on squared error lowers its median RMSE ratio in every cell, although it still does not beat the random walk. The generator trained without the adversary is the more accurate of the two in 209 of the 234 stock--cell pairs.}
+
+\begin{table*}[t]
+\caption{\vfive{Ablation of adversarial training in the separate diagnostic run. Within this run, the comparison uses the same generator, features, split, scaler, seed and selection rule. A positive pooled statistic means that the cGAN has the larger loss.}}\label{tab:ablation-v3}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+Block & $W$ & \shortstack[r]{cGAN\\RMSE ratio} & \shortstack[r]{squared-error\\generator ratio} & \shortstack[r]{stocks where generator\\is more accurate} & \shortstack[r]{cGAN worse / better\\per stock} & \shortstack[r]{pooled\\test} & \shortstack[r]{generator better\\than random walk} \\
+\midrule
+crash & 5 & 3.69 & 1.33 & 33 of 39 & 19 / 4 & 4.34* & 1 of 39 \\
+crash & 10 & 3.99 & 1.39 & 32 of 39 & 20 / 4 & 3.63* & 2 of 39 \\
+crash & 30 & 4.01 & 1.74 & 32 of 39 & 22 / 3 & 3.16* & 2 of 39 \\
+normal & 5 & 7.75 & 1.19 & 36 of 39 & 33 / 1 & 16.92* & 0 of 39 \\
+normal & 10 & 9.05 & 1.20 & 37 of 39 & 34 / 1 & 17.04* & 0 of 39 \\
+normal & 30 & 8.30 & 1.28 & 39 of 39 & 35 / 0 & 14.52* & 0 of 39 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Discussion}\label{sec:discussion}
+\subsection{Why no model beats the random walk}
+The empirical analysis turns the model comparison of the original submission into a benchmark of a null result. Eleven models from six families, trained on the same split with the same information and selected on the same validation block, do not forecast the next daily close of a SET50 stock more accurately than the random walk. Three pieces of evidence support this conclusion.
+
+First, the information set contains nothing beyond persistence. Every model sees only the last $W$ closes of the series it forecasts. The most accurate model, ridge regression, has a median RMSE ratio of 1.00 to 1.03, and the models with the greatest capacity lie far from the benchmark. Second, in the separate diagnostic run, removing the adversary improves the generator: the squared-error generator is more accurate in \vfive{209 of the 234 stock--cell pairs and has the lower median RMSE ratio in every cell}. This comparison is confined to the diagnostic run because stochastic cGAN training produces slightly different single-draw forecasts from one run to the next. The plain conditional GAN is also the least accurate model in every cell of the primary empirical analysis. \vfive{The generator of the archived implementation, which was guided by the CatBoost fit and averaged over 100 draws, was not part of either comparison (Section~\ref{sec:cgan-archived}).} Third, the models that cannot extrapolate beyond the range of their training prices lose accuracy when prices leave that range, which is the situation in a crash where a forecast would be most valuable.
+
+\vfive{An analysis of the forecast errors conditional on stock characteristics supports the same interpretation. At the 10-day look-back, the rank correlation between the share of test closes outside the training-price range and the RMSE ratio is significant in 20 of 22 model--block pairs and reaches 0.89. By comparison, realised volatility is significant in 3 pairs, skewness in 4, the worst daily return in 7 and turnover in none. Supplementary Tables S5--S6 report the complete correlations. These correlations are descriptive and do not identify a market-regime mechanism, because the covariates are related to one another and each block contains only 39 stocks.}
+
+\subsection{Scope of the evidence}
+The results do not show that any model family is superior in general, or that generative or recurrent models cannot be useful under a different validated design. They show that, for this sample, information set and protocol, these models are not more accurate than the random walk, and that the trading results derived from their forecasts do not survive a cost of 10 basis points. We therefore withdraw the claims of the original submission that the conditional GAN is more accurate or more profitable than the boosting models in the crash. We also withdraw the claim that it is robust because it learns the conditional distribution of prices, since the distributional validation in Section~\ref{sec:validation-ablation} shows the opposite (the distribution is uninformative rather than wrong), and the claim that the paper contributes a new method.
+
+\subsection{Limitations}\label{sec:limitations}
+\begin{enumerate}[leftmargin=1.6em,itemsep=0.15em]
+\item \textbf{Sample.} The sample covers one equity market, represented by 39 stock workbooks with a complete daily history from 4 April 2016 to 3 April 2024, and the DAX index. The archived materials do not identify the rule by which these 39 securities were originally selected from the SET50. The fixed available-case sample may therefore contain survivorship or availability bias, and it is not a point-in-time reconstruction of index membership.
+\item \textbf{Periods.} The analysis covers two episodes, 31 trading days of the COVID-19 crash and 101 trading days of a calm market (60 daily observations for the DAX, whose data end earlier). No other period was examined.
+\item \textbf{Information set.} Every model sees only the last $W$ daily closes of the series it forecasts. Volume, technical indicators, other series and macroeconomic variables are not used.
+\item \textbf{Target.} The models forecast the price level. The return target was examined for six of the eleven models (Table~\ref{tab:return-target-v3}); the four neural models and the random forest were not retrained with a return target.
+\item \textbf{Hyperparameters, seeds and cGAN specification.} The study is a comparison of fixed configurations rather than a claim about optimally tuned model families. The settings were fixed before estimation, and only the stopping epoch, the number of boosting rounds or a value from a small grid was chosen on the validation block. A single seed was used for the primary comparison, and the reported cGAN run is reproduced exactly under the specified one-thread CPU protocol (Section~\ref{sec:leakage}). Its primary point forecast is a single draw (Section~\ref{sec:cgan}); in the separate $W=10$ diagnostic, averaging 500 draws lowers its median RMSE ratio but leaves it above one in both blocks, so this choice does not overturn the comparison with the random walk. \vfive{The finding for the cGAN is specific to the plain implementation evaluated here, whose loss applies the logistic function twice. That implementation differs from the archived generator, which was guided by the CatBoost fit, trained ten times as long and averaged over 100 draws (Section~\ref{sec:cgan-archived}); the paper therefore does not generalise its cGAN result to every adversarial specification.}
+\item \textbf{Trading diagnostic.} Positions are assigned to the close at which the signal is formed, so the simulation is not executable as written. Short sales are assumed to be unrestricted and free of borrowing costs, transaction costs are a flat rate and market impact is ignored. Each assumption favours the strategies; the reported returns are upper-bound diagnostics and not evidence of implementable performance.
+\item \textbf{Power.} The crash block has only 31 observations per stock, so a failure to reject in that block is not evidence that two forecasts are equally accurate.
+\end{enumerate}
+
+\reviewtodo{Experiments still required to remove cGAN limitations}{Wording cannot replace evidence. Eliminating the remaining single-seed, single-draw, double-logistic and specification-mismatch limitations requires a new controlled experiment with multiple seeds, the corrected adversarial loss, averaged draws, a documented tuning budget and the archived CatBoost-guided specification. Until those results exist, keep the scope restriction and do not claim that these limitations have been solved.}
+
+\reviewtodo{External validity}{The available files do not permit a point-in-time reconstruction of SET50 membership. A stronger generalisation claim requires point-in-time constituents and additional periods or markets. Version 10 therefore limits every conclusion to the available-case panel and the two stated blocks.}
+
+\reviewtodo{Limitations}{The references to points of the response letter (R1.M2.1, R1.m5 and R3.M5.3 here, R3.M5.5 in Section~\ref{sec:discussion}) are replaced by references to the table or section of the manuscript that holds the result.}
+
+\section{Conclusion}\label{sec:conclusion}
+This paper asked whether eleven machine-learning models forecast the next daily close of Thai stocks more accurately than a random walk under a common leakage-free design. In this sample the answer is negative. No generative, recurrent, attention-based, tree-based, kernel or linear model improves on the random walk in either period. The median RMSE ratio is at least one in all 66 combinations of model, block and look-back window. Of 2,574 stock-level Diebold--Mariano tests, 1,300 find the model significantly less accurate than the random walk and none finds it more accurate. The plain conditional GAN of the empirical analysis is the least accurate model in every cell, but this result is specific to the evaluated implementation and is not generalised to all adversarial specifications. Even the deliberately favourable trading diagnostic produces no positive mean return across the SET50 stocks during the crash and no significantly positive portfolio return after a cost of 10 basis points in the calm period; because its timing is not executable, it is not evidence of implementable performance.
+
+The contribution is a reproducible falsification benchmark, an auditable correction of contaminated out-of-sample evidence and diagnostic evidence on why the evaluated models fail. The conclusion is intentionally bounded to these securities, periods, fixed configurations and lagged-close information set. A new model should beat the same-target random-walk benchmark before it is said to add forecast skill. Whether point-in-time constituents, richer information or executable trading at the next available price change the conclusion remains a question for future research.
+
+\reviewtodo{Conclusion}{The first two sentences of the conclusion (the question and the answer) and its last sentence (future research) are new. Delete them if a shorter conclusion is preferred.}
+
+\backmatter
+\bmhead{Acknowledgements}
+\vfive{This work was supported by the Thailand Science Research and Innovation (TSRI) Fundamental Fund for the fiscal year 2026.}
+
+\reviewtodo{Statements at the end of the paper}{The statements are rearranged into the layout supplied by the authors: Acknowledgements, Author Contributions, Funding, Data Availability and Declarations (Conflict of Interest, Research involving Human and/or Animals, Informed consent). The funding body is now the Thailand Science Research and Innovation (TSRI) Fundamental Fund for the fiscal year 2026. Version 3 named a Fundamental Fund research grant from the Faculty of Economics, Thammasat University, and gave the contributions in other words. Confirm the grant and the contributions before submission.}
+
+\bmhead{Author Contributions}
+\vfive{All authors contributed to the study conception and design. KK performed material preparation, data collection, data analysis, and programming. TJ contributed to the study concept, design, supervision, and funding. KK and TJ wrote the first draft and edited subsequent drafts. Both authors read and approved the final manuscript.}
+
+\bmhead{Funding}
+\vfive{This work was funded by the Thailand Science Research and Innovation (TSRI) Fundamental Fund for the fiscal year 2026.}
+
+\bmhead{Data Availability}
+\vfive{The source code of the empirical analysis is publicly available at \url{https://github.com/kkabinsky/run_sn_economics}. The repository contains the programs for the chronological split and the scaling fitted on the training block, the eleven models, the Diebold--Mariano tests, the trading evaluation, and the generation of the tables and figures. The submission package contains the inventory and source hashes, the leakage-free empirical analysis with its manifest, the dated forecasts, predictive-accuracy output, trading summaries, daily ledgers, bootstrap sensitivities, evaluation scripts, tests and generated tables. The licensed source-price workbooks are not redistributed. They may be obtained from their original provider subject to the provider's licence.}
+
+\reviewtodo{Data Availability: the public repository}{The source code is cited at the new GitHub repository. The repository holds the programs only: the price workbooks and the stored forecasts, which contain the realised prices, are not placed in it. Open the repository once before submission. A DOI can be added here if a release of the repository is archived.}
+
+\section*{Declarations}
+\bmhead{Conflict of Interest}
+\vfive{The authors declare no conflict of interest.}
+
+\bmhead{Research involving Human and/or Animals}
+\vfive{Not applicable.}
+
+\bmhead{Informed consent}
+\vfive{Not applicable.}
+
+\bmhead{AI assistance}
+OpenAI Codex (GPT-5, accessed 4--9 December 2026) was used during the substantive revision to assist with drafting, inspection of local artifacts, code generation and execution, and preparation of tables and figures. The tool is not an author and did not assume scholarly responsibility. The authors retain the session record and remain fully accountable for the research design, independent validation of the code and numerical results, interpretation, citations, provenance, declarations and the submitted text.
+
+\reviewtodo{AI assistance}{Before submission, the authors must add the exact tool version and access dates required by the publisher and document their independent validation of the code, numerical outputs, citations and interpretation. Do not delete a truthful disclosure or state that no AI assistance was used.}
+
+\bibliography{references_revision5}
+\end{document}

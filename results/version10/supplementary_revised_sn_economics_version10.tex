@@ -1,0 +1,182 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=18mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,longtable,array,amsmath,graphicx,microtype,xurl}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{4pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.05}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\title{Supplementary Material\\[4pt]\large Machine-learning forecasts under market disorder: a leakage-free benchmark against the random walk}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Scope and provenance}
+This supplement provides the audit trail and diagnostic analyses for the leakage-free empirical analysis in manuscript version 10. The paper is positioned as a reproducible falsification benchmark rather than a claim of cGAN superiority or methodological novelty. The principal sample comprises 39 SET50 stocks, eleven trained models, a random-walk benchmark, three look-back lengths and two test blocks defined by calendar dates. Preprocessing is fitted on the training block, model selection uses the validation block, and the test block is read once, after training. Removing the future information used by the archived protocol changes the substantive conclusion of the original submission; the earlier accuracy and profitability claims are therefore withdrawn rather than preserved. In the primary analysis, 1,300 of the 2,574 stock-level Diebold--Mariano tests find the fitted model significantly less accurate than the random walk, and none finds it significantly more accurate. The reconciliation ledger in Section~S1 and the primary tables of the main manuscript are based on the stored full-precision outputs of the run of 29 November 2026. The probabilistic and ablation results in Section~S2 come from a separate leakage-free diagnostic run with the same stocks, dates, splits, preprocessing and fixed model settings. Because cGAN training is stochastic, its single-draw forecasts differ slightly from those of the primary run. All comparisons in Section~S2 are therefore made within the diagnostic run, and outputs are not pooled across runs. The archived implementation and its outputs are identified separately and are not pooled with either run.
+
+\section*{S1. Reconciliation of the two withdrawn returns}
+The original submission reported cGAN returns of \(+166.33\%\) for PTTGC and \(+162.26\%\) for TOP. Neither value occurs in the 115 archived master result files, in which the largest total return is \(+90.80\%\). Applying the archived trading rule to the stored forecasts reproduces the archived values of \(+25.14\%\) for PTTGC and \(+7.61\%\) for TOP. These archived values are based on 100 observations from 6 January to 29 May 2020, on clipped daily returns and on additive aggregation. They are not results for the 31-day crash block and are withdrawn.
+
+\begin{table}[h]
+\centering\small
+\caption{PTTGC and TOP in the crash block of the leakage-free empirical analysis at \(W=10\), with a cost of 10 basis points per unit of turnover.}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Stock & Strategy & \shortstack[r]{gross\\return} & \shortstack[r]{net\\return} & Sharpe & \shortstack[r]{maximum\\drawdown} & \shortstack[r]{position\\changes} & \shortstack[r]{days long\\/ short} & \shortstack[r]{hit\\rate} \\
+\midrule
+PTTGC & cGAN & $-$34.37 & $-$34.56 & $-$2.31 & $-$50.00 & 2 & 25 / 5 & 50.0 \\
+PTTGC & CatBoost & $-$47.62 & $-$47.67 & $-$3.95 & $-$52.00 & 1 & 30 / 0 & 43.3 \\
+PTTGC & Buy and hold & $-$47.62 & $-$47.62 & $-$3.94 & $-$52.00 & 1 & 30 / 0 & -- \\
+\midrule
+TOP & cGAN & $-$45.79 & $-$45.85 & $-$3.99 & $-$48.33 & 1 & 30 / 0 & 30.0 \\
+TOP & CatBoost & $-$45.79 & $-$45.85 & $-$3.99 & $-$48.33 & 1 & 30 / 0 & 30.0 \\
+TOP & Buy and hold & $-$45.79 & $-$45.79 & $-$3.98 & $-$48.33 & 1 & 30 / 0 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Sharpe ratio is annualised: the mean daily net return is divided by its sample standard deviation and multiplied by $\sqrt{252}$. The risk-free rate is set to zero, and the stated trading cost is deducted before the ratio is computed.
+
+\begin{longtable}{lrrrrrrrrrr}
+\caption{Daily cGAN ledger for PTTGC and TOP in the crash block at \(W=10\). Returns and equity are net of a cost of 10 basis points per unit of turnover.}\label{tab:ledger}\\
+\toprule
+ & \multicolumn{5}{c}{PTTGC} & \multicolumn{5}{c}{TOP} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Date & forecast & close & position & day (\%) & equity & forecast & close & position & day (\%) & equity \\
+\midrule
+\endfirsthead
+\toprule
+ & \multicolumn{5}{c}{PTTGC} & \multicolumn{5}{c}{TOP} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Date & forecast & close & position & day (\%) & equity & forecast & close & position & day (\%) & equity \\
+\midrule
+\endhead
+2020-02-17 & -- & 52.50 & -- & -- & 1.000 & -- & 53.24 & -- & -- & 1.000 \\
+2020-02-18 & 49.05 & 50.00 & short & 4.66 & 1.047 & 57.28 & 51.75 & long & $-$2.90 & 0.971 \\
+2020-02-19 & 49.91 & 50.00 & short & 0.00 & 1.047 & 57.34 & 52.00 & long & 0.48 & 0.976 \\
+2020-02-20 & 49.06 & 49.75 & short & 0.50 & 1.052 & 57.26 & 51.50 & long & $-$0.96 & 0.966 \\
+2020-02-21 & 49.12 & 50.00 & short & $-$0.50 & 1.047 & 57.23 & 51.25 & long & $-$0.48 & 0.962 \\
+2020-02-24 & 49.01 & 46.75 & short & 6.50 & 1.115 & 57.34 & 46.77 & long & $-$8.74 & 0.878 \\
+2020-02-25 & 49.45 & 48.00 & long & 2.47 & 1.142 & 64.19 & 47.27 & long & 1.06 & 0.887 \\
+2020-02-26 & 49.08 & 44.50 & long & $-$7.29 & 1.059 & 57.51 & 44.78 & long & $-$5.26 & 0.840 \\
+2020-02-27 & 49.02 & 45.00 & long & 1.12 & 1.071 & 57.23 & 44.53 & long & $-$0.56 & 0.836 \\
+2020-02-28 & 49.31 & 41.25 & long & $-$8.33 & 0.982 & 57.23 & 43.04 & long & $-$3.35 & 0.808 \\
+2020-03-02 & 49.15 & 40.25 & long & $-$2.42 & 0.958 & 57.35 & 41.05 & long & $-$4.62 & 0.770 \\
+2020-03-03 & 49.04 & 42.75 & long & 6.21 & 1.017 & 57.24 & 45.03 & long & 9.70 & 0.845 \\
+2020-03-04 & 49.01 & 43.25 & long & 1.17 & 1.029 & 57.23 & 45.03 & long & 0.00 & 0.845 \\
+2020-03-05 & 49.36 & 43.75 & long & 1.16 & 1.041 & 57.23 & 44.53 & long & $-$1.10 & 0.836 \\
+2020-03-06 & 49.13 & 42.25 & long & $-$3.43 & 1.005 & 57.23 & 41.55 & long & $-$6.70 & 0.780 \\
+2020-03-09 & 49.05 & 31.00 & long & $-$26.63 & 0.738 & 57.24 & 32.59 & long & $-$21.56 & 0.612 \\
+2020-03-10 & 49.18 & 30.25 & long & $-$2.42 & 0.720 & 57.22 & 34.83 & long & 6.87 & 0.654 \\
+2020-03-11 & 49.00 & 29.75 & long & $-$1.65 & 0.708 & 57.23 & 36.57 & long & 5.00 & 0.686 \\
+2020-03-12 & 49.01 & 26.00 & long & $-$12.61 & 0.619 & 57.22 & 32.59 & long & $-$10.88 & 0.612 \\
+2020-03-13 & 49.00 & 27.00 & long & 3.85 & 0.642 & 57.24 & 35.08 & long & 7.63 & 0.658 \\
+2020-03-16 & 49.00 & 24.00 & long & $-$11.11 & 0.571 & 57.23 & 30.35 & long & $-$13.48 & 0.570 \\
+2020-03-17 & 49.00 & 24.50 & long & 2.08 & 0.583 & 57.23 & 28.61 & long & $-$5.74 & 0.537 \\
+2020-03-18 & 49.04 & 24.30 & long & $-$0.82 & 0.578 & 57.23 & 28.11 & long & $-$1.74 & 0.527 \\
+2020-03-19 & 49.00 & 24.20 & long & $-$0.41 & 0.576 & 57.23 & 27.37 & long & $-$2.65 & 0.513 \\
+2020-03-20 & 49.00 & 27.75 & long & 14.67 & 0.660 & 57.22 & 30.10 & long & 10.00 & 0.565 \\
+2020-03-23 & 49.01 & 24.80 & long & $-$10.63 & 0.590 & 57.23 & 26.87 & long & $-$10.74 & 0.504 \\
+2020-03-24 & 49.01 & 25.50 & long & 2.82 & 0.607 & 57.22 & 28.11 & long & 4.63 & 0.527 \\
+2020-03-25 & 49.00 & 27.75 & long & 8.82 & 0.660 & 57.23 & 30.35 & long & 7.96 & 0.570 \\
+2020-03-26 & 49.01 & 28.00 & long & 0.90 & 0.666 & 57.22 & 30.10 & long & $-$0.82 & 0.565 \\
+2020-03-27 & 49.08 & 28.25 & long & 0.89 & 0.672 & 57.23 & 29.61 & long & $-$1.65 & 0.556 \\
+2020-03-30 & 49.08 & 27.50 & long & $-$2.65 & 0.654 & 57.22 & 28.86 & long & $-$2.52 & 0.541 \\
+\bottomrule
+\end{longtable}
+
+\section*{S2. Distributional validation and ablation}
+The two tables in this section are based on the separate matched diagnostic run described above. All comparisons are made within that run, and its cGAN forecasts do not replace the primary forecasts.
+\begin{table}[h]
+\centering\small
+\caption{Distributional validation of the cGAN in the separate diagnostic run at \(W=10\). Paired values report cGAN / historical-simulation benchmark.}
+\begin{tabular}{llrrrrrr}
+\toprule
+Block & Days & \shortstack[r]{90\% width\\(\% of price)} & \shortstack[r]{90\%\\coverage} & \shortstack[r]{50\%\\coverage} & CRPS ratio & \shortstack[r]{CRPS\\wins} & \shortstack[r]{RMSE ratio\\draw / mean} \\
+\midrule
+crash & 31 & 15.3 / 4.9 & 39.5 / 49.5 & 19.3 / 19.5 & 4.22 & 0 / 39 & 3.99 / 3.46 \\
+normal & 101 & 31.1 / 5.4 & 88.4 / 93.0 & 57.7 / 51.1 & 5.24 & 0 / 39 & 9.05 / 3.10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Adversarial ablation in the separate diagnostic run. The squared-error generator has the architecture of the cGAN generator and is trained without the discriminator.}
+\begin{tabular}{llrrrrrr}
+\toprule
+Block & $W$ & cGAN ratio & generator ratio & \shortstack[r]{generator\\more accurate} & \shortstack[r]{cGAN worse /\\better} & pooled test & \shortstack[r]{generator below\\random walk} \\
+\midrule
+crash & 5 & 3.69 & 1.33 & 33 / 39 & 19 / 4 & 4.34* & 1 / 39 \\
+crash & 10 & 3.99 & 1.39 & 32 / 39 & 20 / 4 & 3.63* & 2 / 39 \\
+crash & 30 & 4.01 & 1.74 & 32 / 39 & 22 / 3 & 3.16* & 2 / 39 \\
+normal & 5 & 7.75 & 1.19 & 36 / 39 & 33 / 1 & 16.92* & 0 / 39 \\
+normal & 10 & 9.05 & 1.20 & 37 / 39 & 34 / 1 & 17.04* & 0 / 39 \\
+normal & 30 & 8.30 & 1.28 & 39 / 39 & 35 / 0 & 14.52* & 0 / 39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{S3. Conditional error analysis}
+The tables below report Spearman correlations across the 39 stocks, at \(W=10\), between the stock-level RMSE ratio and each named property of the test block. An asterisk marks an unadjusted two-sided \(p\)-value below 0.05. The correlations are descriptive, because the covariates are related to one another and the cross-section is small.
+
+\begin{table}[h]
+\centering\small
+\caption{Conditional error correlations in the crash block.}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & volatility & skewness & worst day & turnover & \shortstack[r]{share outside the\\training range} \\
+\midrule
+cGAN & 0.13 & $-$0.40* & $-$0.27 & $-$0.04 & 0.64* \\
+CycleGAN & 0.13 & $-$0.30 & $-$0.25 & $-$0.02 & 0.73* \\
+LSTM & 0.05 & $-$0.20 & $-$0.14 & $-$0.15 & 0.63* \\
+Transformer & 0.25 & $-$0.16 & $-$0.26 & $-$0.17 & 0.79* \\
+CatBoost & 0.14 & $-$0.32* & $-$0.27 & $-$0.07 & 0.79* \\
+LightGBM & 0.21 & $-$0.30 & $-$0.34* & $-$0.11 & 0.88* \\
+XGBoost & 0.17 & $-$0.29 & $-$0.29 & $-$0.13 & 0.89* \\
+HistGB & 0.21 & $-$0.29 & $-$0.34* & $-$0.14 & 0.86* \\
+RandomForest & 0.24 & $-$0.28 & $-$0.34* & $-$0.13 & 0.89* \\
+SVM & 0.16 & $-$0.35* & $-$0.25 & $-$0.10 & 0.62* \\
+Ridge & 0.11 & $-$0.18 & $-$0.22 & $-$0.12 & 0.46* \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Conditional error correlations in the normal block.}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & volatility & skewness & worst day & turnover & \shortstack[r]{share outside the\\training range} \\
+\midrule
+cGAN & $-$0.15 & $-$0.04 & 0.11 & $-$0.07 & $-$0.03 \\
+CycleGAN & 0.20 & $-$0.21 & $-$0.16 & $-$0.05 & 0.41* \\
+LSTM & 0.23 & $-$0.38* & $-$0.37* & $-$0.15 & 0.55* \\
+Transformer & 0.29 & $-$0.24 & $-$0.40* & $-$0.05 & 0.55* \\
+CatBoost & 0.23 & $-$0.20 & $-$0.31 & $-$0.02 & 0.47* \\
+LightGBM & 0.36* & $-$0.09 & $-$0.34* & $-$0.12 & 0.59* \\
+XGBoost & 0.40* & 0.07 & $-$0.28 & $-$0.20 & 0.57* \\
+HistGB & 0.29 & $-$0.13 & $-$0.27 & $-$0.13 & 0.58* \\
+RandomForest & 0.31 & $-$0.02 & $-$0.23 & $-$0.21 & 0.51* \\
+SVM & 0.34* & $-$0.30 & $-$0.43* & $-$0.16 & 0.38* \\
+Ridge & 0.06 & $-$0.25 & $-$0.30 & $-$0.07 & 0.31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{S4. Reproducibility note}
+All tables are generated from stored full-precision outputs. The replication package records the chronological split, the dates on which the scalers were fitted, the selected epoch or boosting round, the seed, the software versions and the SHA-256 hashes of the files used to produce each result. It identifies the primary run and the separate diagnostic run, and no statistic pools forecasts across the two. The licensed source-price workbooks are not redistributed. The archived implementation differs from the plain cGAN of the empirical analysis. It contains CatBoost guidance, trains for a fixed 1,000 epochs and averages 100 generated draws, whereas the cGAN of the empirical analysis has no guidance, selects the generator on a validation block and uses a single generated draw for its primary point forecast. Results from the two specifications are not combined.
+
+\section*{S5. Scope of the trading evidence}
+Forecast accuracy is the primary outcome of the revised paper. The common trading calculation assigns the position to the same close at which the signal is formed, assumes unrestricted short sales without borrowing costs, applies a flat transaction-cost rate and ignores market impact. It therefore favours the forecast-based strategies and is reported only as an upper-bound diagnostic. Its negative result does not support economic value even under these favourable assumptions, but a feasible execution delay would change the return path and requires a separate backtest. The results are not interpreted as implementable returns. Executable next-open money-management checks are retained in the response letter and replication package as robustness exercises, not as the paper's principal evidence.
+
+The empirical conclusions are likewise bounded to the available-case panel, the two stated test blocks, the fixed model configurations and the lagged-close information set. The supplementary analyses do not supply a point-in-time reconstruction of SET50 membership, a multi-market replication or a multi-seed comparison of every stochastic model.
+
+\end{document}

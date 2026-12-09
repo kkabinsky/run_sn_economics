@@ -1,0 +1,184 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,tabularx,longtable}
+\usepackage{xcolor,enumitem,fancyhdr,microtype,xurl,needspace}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\linespread{1.08}
+\setlength{\emergencystretch}{3em}
+\definecolor{replyred}{RGB}{165,25,35}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Response to the Editor and Reviewers}
+\fancyhead[R]{Version 10}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{13pt}
+\newcommand{\point}[2]{\Needspace{11\baselineskip}\vspace{0.85em}\noindent{\large\bfseries\color{replyred}#1. #2}\par}
+\newcommand{\question}[1]{\textbf{Question.} \emph{#1}\par}
+\newcommand{\response}{\textbf{Response.} }
+\newcommand{\change}[1]{\textbf{Change.} #1\par}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Response to the Editor and Reviewers}\par\vspace{0.5em}
+{\large\itshape Machine-learning forecasts under market disorder: a leakage-free benchmark against the random walk}\par\vspace{0.45em}
+{Version 10 --- condensed point-by-point response}
+\end{center}
+
+\section*{Summary of the revision}
+
+We thank the Editor and the three reviewers. This condensed letter answers every substantive and minor comment while avoiding repetition of tables, code listings and audit material that now appears in the manuscript, Supplementary Material or replication package. The accompanying files are \texttt{revised\_sn\_econmics1\_version10\_clean.tex} and \texttt{supplementary\_revised\_sn\_economics\_version10.tex}.
+
+The research question, securities, source files, forecast horizon and crash-period motivation remain those of the submitted study. The evidential answer changes because the revised analysis removes future information from preprocessing, model selection and postprocessing. Preserving the earlier conclusion would have required retaining invalid out-of-sample evidence. Version 10 therefore reports the reversal directly and positions the paper as an auditable falsification benchmark rather than a claim of cGAN superiority or methodological novelty.
+
+The primary leakage-free evaluation contains 39 SET50 stocks, eleven trained models, three look-back windows and two date-defined test blocks. The random walk is the accuracy benchmark. The main findings are:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.1em]
+\item the median model-to-random-walk RMSE ratio is at least one in all 66 model--block--window combinations;
+\item of 2,574 stock-level Diebold--Mariano tests, 1,300 find the fitted model significantly less accurate and none finds it significantly more accurate;
+\item the plain cGAN is the least accurate evaluated model, while ridge regression is closest to the random walk;
+\item the common trading calculation is a deliberately favourable upper-bound diagnostic, not implementable performance; no portfolio return is significantly positive after 10 basis points per unit of turnover; and
+\item the conclusions are restricted to the available-case panel, two periods, fixed configurations and lagged-close information set.
+\end{itemize}
+
+All headline counts refer to the final 11-model summary run. The earlier value 1,099 came from an intermediate output and has been removed. The correct wording is ``2,574 stock-level tests in total,'' of which 1,300 reject in the direction that the fitted model is less accurate.
+
+\section*{Response to the Editor}
+
+\point{E.1}{Accurate reporting, conclusions and limitations}
+\question{Report the results accurately, remove overstatement, explain limitations and provide a point-by-point response.}
+\response Every numerical claim in the revised empirical section is generated from stored full-precision forecasts. The primary run, diagnostic runs and archived outputs are identified separately and are never pooled. The abstract, title, introduction, discussion and conclusion no longer claim that the cGAN is superior, profitable or methodologically novel. Forecast accuracy is the primary outcome. The close-to-close trading calculation is labelled a favourable upper bound because it assigns a position at the signal-forming close and assumes unrestricted short sales. The limitations section now covers the sample, periods, information set, target, fixed hyperparameters, single primary seed, cGAN specification, trading assumptions and short crash block.\par
+\change{Title; Abstract; Sections 1, 4.5, 4.8--4.9, 6.2--6.3 and 7.}
+
+\point{E.2}{Why the corrected paper remains continuous with the submission}
+\question{Does the reversal of the conclusion make this a different paper?}
+\response The question and empirical setting are unchanged: the paper still asks whether the submitted forecasting models outperform persistence during the COVID-19 crash and a calm period. What changes is the answer after correcting information leakage and inconsistent evaluation. Version 10 makes this continuity explicit and asks that the paper be assessed on the corrected contribution: a common-target benchmark, a reproducible reconciliation of the submitted evidence and diagnostic evidence on extrapolation and adversarial training. The paper does not present the correction as a new architecture.\par
+\change{End of Section 1; Sections 6 and 7; opening summary of this letter.}
+
+\section*{Reviewer 1}
+
+\point{R1.M1}{Reconcile the main narrative with the audit}
+\question{The positive headline claims conflict with the supplementary audit. Which evidence is principal?}
+\response The leakage-free chronological evaluation is now the only principal out-of-sample evidence. The original headline tables and the earlier audit are withdrawn: the former contain leakage, while the latter changed dates and trading conventions but still used contaminated forecasts. The revised abstract reports the corrected null result directly. The supplement preserves a reconciliation ledger for the two extreme withdrawn returns but does not treat them as evidence.\par
+\change{Abstract; Sections 4.5, 5 and 7; Supplementary Sections S1 and S4.}
+
+\point{R1.M2}{Target variable and nominal scale}
+\question{Price levels are non-stationary and nominal RMSE is not comparable across stocks.}
+\response The target remains the next closing-price level because that is the target of the submitted study, but cross-stock conclusions no longer use average nominal RMSE. The paper reports model-to-random-walk RMSE ratios, MAPE and directional accuracy on identical targets. A return-target sensitivity analysis was conducted for six models; no evaluated model becomes more accurate than the random walk. The remaining five models were not retrained on returns, and this is stated as a limitation.\par
+\change{Sections 4.1, 4.6, 5.1 and 6.3; Tables 7--10.}
+
+\point{R1.M3}{Out-of-sample window}
+\question{Clarify the number and dates of observations in each evaluation block.}
+\response Blocks are defined by calendar dates rather than hard-coded offsets. The crash block is 17 February--30 March 2020 (31 target observations for every stock and window). The calm block is 8 November 2023--3 April 2024 (101 observations for the stocks; 60 for the DAX because its file ends earlier). Training, validation and test dates are reported, and comparisons across windows use common target dates.\par
+\change{Section 3, Table 2 and the replication provenance.}
+
+\point{R1.M4}{Outlier returns and trading logic}
+\question{Explain the returns above 160\%, short positions, leverage, compounding and possible look-ahead.}
+\response The two returns above 160\% do not occur in the archived master files. Replaying the archived rule gives 25.14\% for PTTGC and 7.61\% for TOP over a different 100-observation interval; these values are also withdrawn. The revised calculation is long--short, unlevered, geometrically compounded and charges turnover costs. It uses no open-to-close index shift, but assigning a position to the signal-forming close is not executable. Version 10 therefore treats the calculation only as a favourable upper-bound diagnostic and makes no claim of implementable profitability. Separate next-open money-management exercises remain robustness checks in the replication package, not primary evidence.\par
+\change{Sections 4.8--4.9 and 6.3; Supplementary Sections S1 and S5.}
+
+\point{R1.M5}{Mathematical formulation and correspondence to code}
+\question{State the actual conditioning variables, architecture, losses, selection and point forecast.}
+\response The revised methods distinguish the plain cGAN of the empirical analysis from the archived CatBoost-guided generator. The empirical cGAN conditions on the last $W$ scaled closes, selects the generator by validation RMSE and uses a fixed-seed draw for the primary point forecast. The archived specification uses CatBoost guidance, a different architecture and loss, 1,000 epochs and the mean of 100 draws. The paper explicitly reports that the empirical loss applies binary cross-entropy with logits to a sigmoid output. Results are not generalised from this implementation to all cGANs.\par
+\change{Sections 4.2--4.5 and Table 5.}
+
+\point{R1.M6}{Diebold--Mariano aggregation}
+\question{An average of stock-level DM statistics is not a valid joint test.}
+\response Agreed. The average statistic is retained only as a descriptive reconstruction of the submitted convention. Inference uses stock-level Harvey--Leybourne--Newbold-corrected tests with HAC variance and Holm adjustment, plus a pooled test that allows cross-stock dependence. The sign convention is stated: positive loss differential means the fitted model is worse.\par
+\change{Sections 4.7 and 5.3; Table 12.}
+
+\point{R1.m1--m5}{Minor comments}
+\question{Correct terminology and figures; state conditioning information, normal-period coverage, hyperparameters and convergence.}
+\response ``conGANs'' is replaced by ``cGAN.'' Figures have larger labels and captions that state the sample, metric and benchmark. The conditioning vector is defined explicitly as the preceding $W$ closes. The calm-period dates and observations are reported. Table 6 lists every fixed setting and every validation-selected quantity. One-thread CPU execution reproduces the stored cGAN forecasts exactly; thread and device sensitivity is disclosed as a portability limitation.\par
+\change{Figures 1--4; Sections 3, 4.2, 4.4--4.5 and 6.3.}
+
+\section*{Reviewer 2}
+
+\point{R2.1}{Research question and model of analysis}
+\question{The method alone does not justify the research, and the paper should not claim that a method is best.}
+\response The superiority claim is withdrawn. The research question is now a benchmark hypothesis: given only a stock's recent closes, does any evaluated model improve on the same-target random walk? The paper separates model ranking from evidence of forecast skill and tests every fitted model against persistence.\par
+\change{Title; Abstract; Sections 1, 4.6--4.7 and 7.}
+
+\point{R2.2}{Sector results}
+\question{Do conclusions differ across sectors?}
+\response Sector summaries are reported descriptively. Small sector cell sizes prevent strong sector-specific inference. The model-to-random-walk ratio is at or above one in nearly every sector--model cell, consistent with the aggregate conclusion, but the paper does not claim sector invariance.\par
+\change{Section 5.4 and Table 15.}
+
+\point{R2.3}{Estimated model, explanatory variables and tuning}
+\question{State the model, variables and purpose; extensive tuning would undermine confidence.}
+\response Each stock is modelled separately from its own last $W$ daily closes. The eleven model classes and their fixed settings are listed in Table 6. No setting is selected on the test block. Only the stopping epoch, number of boosting rounds or a small validation-grid choice is selected before the test is read. The comparison is therefore one of fixed configurations, not optimally tuned model families; this limitation narrows the conclusion.\par
+\change{Sections 1, 4.1, 4.4--4.5 and 6.3.}
+
+\point{R2.4}{Writing}
+\question{Improve clarity and presentation.}
+\response The paper has been reorganised around the research question, common evaluation design, accuracy evidence, diagnostics and limitations. Claims about forecasting accuracy, gross trading outcomes and implementable performance are now separated.\par
+\change{Entire manuscript, especially Sections 1, 4, 6 and 7.}
+
+\point{R2.5}{Different samples and periods}
+\question{Would results generalise to different companies or periods?}
+\response The paper no longer makes that claim. Stock-bootstrap intervals, sector summaries and longer 200-day robustness blocks show that the negative result is not driven by a single reported cell, but they do not establish population invariance. The available files do not permit a point-in-time SET50 reconstruction. Conclusions are restricted to the available-case panel and stated periods.\par
+\change{Sections 3, 5.4, 6.2--6.3 and 7.}
+
+\point{R2.6}{Specification and objective}
+\question{State both explicitly.}
+\response The opening abstract states the random-walk benchmark question. Section 4 specifies the target, information set, models, selection, accuracy metrics, DM tests and secondary trading diagnostic.\par
+\change{Abstract and Section 4.}
+
+\section*{Reviewer 3}
+
+\point{R3.0}{Overall assessment}
+\question{The study may be useful after leakage-free evaluation, valid inference, narrower novelty and mechanism-oriented analysis.}
+\response We agree. Version 10 is explicitly an empirical falsification benchmark. Leakage is removed, target dates are common, multiplicity and cross-stock dependence are addressed, novelty claims are withdrawn, and diagnostic analyses examine extrapolation, distributional calibration and adversarial training.\par
+\change{Title; Abstract; Sections 4.5--4.9, 5.3--5.6 and 6.}
+
+\point{R3.M1}{Principal conclusions and supplementary audit}
+\question{Reconcile accuracy, gross returns and economically implementable net performance.}
+\response The leakage-free analysis is the sole principal evidence. No fitted model beats the random walk. Gross and cost-adjusted outcomes are reported separately, but the common close-to-close calculation is not described as implementable because of its timing and short-sale assumptions. The positive cGAN crash claim is withdrawn.\par
+\change{Abstract; Sections 4.8--4.9, 5.4, 6.3 and 7; Supplementary S5.}
+
+\point{R3.M2}{Data leakage and exact replication package}
+\question{Identify scripts and commits, fit preprocessing on training only, use validation for selection and keep the final test untouched.}
+\response The revised pipeline fits scalers only on training windows, uses a separate validation block for early stopping and selection, and reads the test block once after fitting. The replication package records hashes, environments, selected epochs, dates, forecasts and generated tables. The public repository is \url{https://github.com/kkabinsky/run_sn_economics}. Licensed price workbooks are not redistributed.\par
+\change{Section 4.5, Data Availability and Supplementary S4.}
+
+\point{R3.M3}{Regime definitions}
+\question{Define crash and calm periods by dates and reconcile the claimed sample lengths.}
+\response The crash and calm blocks are now date-defined and their realised observation counts are reported from the files. The inaccurate ``100-day crash'' description is withdrawn. The DAX is reported separately where its calendar or endpoint differs.\par
+\change{Section 3 and Table 2.}
+
+\point{R3.M4}{DM tests, signs and multiplicity}
+\question{Clarify the loss differential, small-sample correction, dependence and multiple testing.}
+\response The paper defines $d_t=e_{A,t}^{2}-e_{B,t}^{2}$, so a positive statistic favours model B. It uses the HLN correction, a $t_{T-1}$ reference distribution and HAC variance. Holm-adjusted stock-level results and dependence-aware pooled tests are reported. No fitted model is significantly more accurate than the random walk in any of the 2,574 stock-level comparisons.\par
+\change{Sections 4.7 and 5.3; Table 12.}
+
+\point{R3.M5}{Generative forecasting model}
+\question{Clarify conditioning, architecture, stochastic forecasts, distributional validation, ablation and reproducibility.}
+\response The conditioning vector, generator and discriminator are stated explicitly. The empirical cGAN and archived generator are separated in text and Table 5. A matched $W=10$ diagnostic evaluates 500 draws per date against historical simulation: averaging draws lowers RMSE but does not beat the random walk, and CRPS is worse for every stock in both blocks. Removing the discriminator improves the matched generator in 209 of 234 stock--cell pairs but still does not overturn the random-walk result. One-thread CPU execution reproduces the stored run; thread and device sensitivity is disclosed. These findings apply only to the evaluated plain cGAN.\par
+\change{Sections 4.2--4.5, 5.5--5.6 and 6.1--6.3; Tables 5, 16 and 17.}
+
+\point{R3.M6}{Novelty and mechanisms}
+\question{Narrow novelty claims and explain why algorithms differ across regimes.}
+\response The paper no longer claims a new method. Its contribution is the corrected benchmark and diagnostic evidence. Across stocks, the share of test closes outside the training-price range is strongly associated with the RMSE ratio for bounded models; volatility, skewness, worst return and turnover explain less. The ablation indicates that adversarial training reduces accuracy in the evaluated generator. These correlations are descriptive and are not presented as causal regime identification.\par
+\change{Sections 5.5--5.6 and 6.1--6.3; Supplementary S2--S3.}
+
+\point{R3.m1--m6}{Minor comments}
+\question{Clarify horizon versus look-back, Sharpe ratios, tables, figures, references and unsupported statements.}
+\response The horizon is one trading day and $W$ is the look-back length. Sharpe ratios use daily net returns, annualisation by $\sqrt{252}$ and a zero risk-free rate. Tables identify units, targets and benchmarks; figures identify samples and cost assumptions. References were checked and claims unsupported by the corrected evidence were removed or bounded.\par
+\change{Sections 2, 4.1, 4.8 and 5; all table and figure captions.}
+
+\point{R3.C}{Concluding recommendation}
+\question{Establish a leakage-free evaluation, reconcile the audit, clarify inference, narrow novelty and investigate mechanisms.}
+\response Version 10 implements each requested change. The paper does not preserve the submitted positive result; it reports the corrected null result, identifies the narrow scope of that result and makes the full audit trail available. We respectfully ask that the revised paper be evaluated on the reliability and usefulness of this corrected benchmark.\par
+\change{All principal sections; Supplementary Material; replication package.}
+
+\section*{Final verification and disclosure}
+
+The manuscript, response and supplement use the same headline counts: 2,574 stock-level tests, 1,300 significant results in the direction that the fitted model is less accurate and zero in the opposite direction. The paper does not claim point-in-time SET50 membership, general superiority of any model family, an implementable return from the close-to-close diagnostic or completion of a multi-seed optimisation study.
+
+OpenAI Codex (GPT-5, accessed 4--9 December 2026) assisted with drafting, artifact inspection, code generation and execution, and preparation of tables and figures. It is not an author. The authors retain the session record and remain fully accountable for independent validation of the code and numerical results, interpretation, citations, provenance, declarations and submitted text.
+
+\end{document}
